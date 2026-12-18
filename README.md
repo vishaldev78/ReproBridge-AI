@@ -1,137 +1,124 @@
-# 🚲 AR FixMate
-### Your Hands-Free Inspection Assistant
+# 🔗 ReproBridge AI
+### Bridging the Gap Between Bug Reports and Engineering Teams
 
-An AR-powered inspection assistant designed to make equipment safety checks smarter, simpler, and more accessible.
+ReproBridge AI is an AI-powered Atlassian ecosystem application designed to improve how software teams handle bug reports and move issues into engineering workflows.
 
-AR FixMate transforms traditional manual inspection routines into an interactive, guided experience using spatially anchored component labels, contextual information, and step-by-step checklists.
+Built with Atlassian Forge, React, and TypeScript, the project focuses on connecting issue management, engineering collaboration, and AI-powered workflows within the Atlassian ecosystem.
 
-Built as a Snap SPECS / smart-glasses concept, AR FixMate combines an interactive web simulation with integration-ready Snap Lens Studio scripts.
+## 🚀 Project Overview
 
----
+Software teams often struggle with fragmented bug reports, missing technical context, and disconnected engineering workflows.
 
-## ✨ Key Features
+ReproBridge AI aims to make this process more structured by bringing issue management and AI-assisted capabilities closer to the tools developers already use.
 
-- **Universal Inspection Engine:** Supports bicycles, motorcycles, scooters, and custom objects.
-- **AR-Inspired Interface:** Interactive component anchors and contextual inspection panels.
-- **20 Inspection Steps:** Structured inspection workflow for bicycle components.
-- **Custom Object Support:** Add up to 8 custom components with automatically generated checklists.
-- **Bilingual Experience:** English and Hindi language support.
-- **Live Camera Mode:** Optional device camera integration.
-- **Voice Guidance:** Read-aloud inspection instructions.
-- **Guided Demo Mode:** Automated walkthrough for demonstrations.
-- **Inspection History:** Save and review previous inspection reports.
-- **JSON Export:** Export inspection reports for further review.
-- **Responsive Interface:** Designed for an intuitive, glanceable experience.
+## ✨ Technology Stack
 
-## 🛠️ Tech Stack
-
-| Category | Technology |
+| Technology | Purpose |
 |---|---|
-| Framework | Next.js 16 |
-| Language | TypeScript |
-| Styling | Tailwind CSS 4 |
-| UI Components | shadcn/ui |
-| State Management | Zustand |
-| Database | SQLite |
-| ORM | Prisma |
-| Animation | Framer Motion |
-| Camera | Web Media API |
-| Voice | Browser SpeechSynthesis |
-| AR Integration | Snap Lens Studio |
+| Atlassian Forge | Application platform |
+| React | User interface |
+| TypeScript | Type-safe development |
+| JavaScript | Application logic |
+| Tailwind CSS | UI styling |
+| Node.js | Runtime |
+| Forge Functions | Backend functionality |
+| Atlassian REST API | Platform integration |
+| Zod | Data validation |
+| Vitest | Testing |
 
-## 🚀 Getting Started
+## 🔌 Atlassian Ecosystem
+
+Designed around the Atlassian ecosystem:
+
+- Jira
+- Jira Service Management
+- Confluence
+- Bitbucket
+- Atlassian Rovo
+- Model Context Protocol (MCP)
+
+## 🏗️ Architecture
+
+The application is built around an Atlassian Forge architecture.
+
+- **Frontend:** React and TypeScript.
+- **Backend:** Atlassian Forge Functions.
+- **Platform Connectivity:** Atlassian REST APIs.
+- **AI Layer:** AI/LLM and agent-oriented integration.
+- **Validation:** Zod.
+- **Testing:** Vitest.
+
+## 🎯 Project Goals
+
+- Improve the bug-report-to-engineering workflow.
+- Reduce fragmented technical context.
+- Support better collaboration between software teams.
+- Explore AI-assisted engineering workflows.
+- Integrate with the Atlassian developer ecosystem.
+
+## 🛠️ Getting Started
 
 ### Prerequisites
 
 - Node.js
-- Bun
-- Git
+- npm
+- Atlassian account
+- Atlassian Forge CLI
 
 ### Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/AR-FixMate.git
+git clone YOUR_GITHUB_REPOSITORY_URL
 
-cd AR-FixMate
+cd reprobridge-ai
 
-bun install
-
-bun run dev
+npm install
 ```
 
-Open your browser at:
-
-```text
-http://localhost:3000
-```
-
-### Optional Quality Check
+### Authenticate with Atlassian
 
 ```bash
-bun run lint
+forge login
 ```
 
-## 🔍 Supported Inspection Types
+### Run Development Environment
 
-| Object | Inspection |
-|---|---|
-| Bicycle | 7 components, 20 steps |
-| Motorcycle | 7 components, 20 steps |
-| Scooter | 7 components, 20 steps |
-| Custom Objects | Up to 8 user-defined components |
-
-## 🏗️ Project Architecture
-
-```text
-AR-FixMate/
-├── src/
-│   ├── app/
-│   ├── components/
-│   │   └── fixmate/
-│   └── lib/
-│       └── fixmate/
-├── lens-studio/
-│   └── Scripts/
-├── prisma/
-├── docs/
-├── devpost/
-├── demo/
-└── public/
+```bash
+forge tunnel
 ```
 
-## 🥽 Snap Lens Studio Integration
+### Deploy to Production
 
-The repository includes six JavaScript manager scripts:
+```bash
+forge deploy -e production
+```
 
-- WelcomeManager
-- InspectionManager
-- ComponentManager
-- ChecklistManager
-- SafetyManager
-- SummaryManager
+Note: Configure the required Forge environment, app permissions, and product modules according to the project's `manifest.yml`.
 
-These scripts are integration-ready source deliverables. They still require scene wiring and testing in Lens Studio.
+## 📂 Project Information
 
-## ⚠️ Project Status
+**Project:** ReproBridge AI
 
-**Experimental Prototype – v1.3**
+**Platform:** Atlassian Forge
 
-The browser-based simulation is interactive and includes the documented inspection workflows.
+**Hackathon:** Atlassian Codegeist 2026
 
-The Lens Studio scripts have not yet been verified inside the Lens Studio runtime.
+**Application ID:** Available in the Atlassian Developer Console.
 
-The application does not perform automatic object recognition or AI-based fault diagnosis. Safety concerns are user-reported, and the application does not certify equipment as safe.
+**Development Status:** Experimental hackathon project.
 
-## 🎯 Vision
+## 🔒 Security & Privacy
 
-Our vision is to make routine equipment inspections hands-free, accessible, and consistent through augmented reality.
+The application is designed around the Atlassian Forge platform and its permission model.
 
-Starting with bicycles, AR FixMate aims to make guided inspections available for a wider range of everyday equipment.
+Always configure the minimum permissions required for the application's functionality.
 
-## 👨‍💻 Built With
+## 🌟 Vision
 
-Next.js · TypeScript · Tailwind CSS · Zustand · Prisma · SQLite · Snap Lens Studio
+Our vision is to make software engineering workflows more connected, intelligent, and efficient by bringing AI-assisted capabilities into the tools engineering teams already use.
 
 ---
 
-**AR FixMate — Inspect Smarter. Ride Safer.** 🚲
+### Built for Atlassian Codegeist 2026
+
+**ReproBridge AI — Connecting Reports. Empowering Engineers.** 🚀
