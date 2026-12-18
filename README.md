@@ -203,3 +203,5 @@ From the PRD: make routine equipment inspections hands-free, guided, and consist
 - [demo/demo-script.md](demo/demo-script.md) — 2:30 recording script mapped to the real UI states.
 - [lens-studio/README.md](lens-studio/README.md) — Lens Studio setup and wiring guide.
 - [devpost/](devpost/) — design brief, user personas, user journey, technical plan (PRD).
+#   R e p r o B r i d g e - A I  
+ 
