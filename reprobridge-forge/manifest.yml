@@ -1,0 +1,57 @@
+# ═══════════════════════════════════════════════════════════════
+# REPROBRIDGE AI — Atlassian Forge manifest
+#
+# "Turn customer-reported bugs into reproducible engineering fixes."
+#
+# Deploy flow (requires YOUR Atlassian account):
+#   1. forge register              -> assigns app.id (replaces placeholder)
+#   2. bun run build:ui            -> builds Custom UI into static/
+#   3. forge deploy
+#   4. forge install               -> into your Jira/JSM site
+#
+# Scope policy (minimal, per docs/SECURITY.md): start narrow, add
+# only what a phase needs. VERIFY every scope string against
+# docs/VERIFICATION_REGISTER.md (V5) before deploy — `forge lint`
+# validates these offline.
+# ═══════════════════════════════════════════════════════════════
+
+modules:
+  jira:globalPage:
+    - key: reprobridge-command-center
+      resource: reprobridge-ui
+      resolver:
+        function: reprobridge-resolver
+      title: ReproBridge AI
+      description: Evidence-backed reproduction kits from customer-reported bugs.
+
+  function:
+    - key: reprobridge-resolver
+      handler: index.handler
+
+resources:
+  - key: reprobridge-ui
+    path: static/reprobridge-ui
+
+permissions:
+  scopes:
+    # Jira + JSM data access (asUser via requestJira)
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    # Jira Service Management (support ticket pull via /rest/servicedeskapi)
+    - read:servicedesk-request
+    # App storage (KVS)
+    - storage:app
+  external:
+    fetch:
+      backend:
+        # BYO-key LLM providers (optional; app works without them —
+        # AI steps degrade to honest PARTIAL states when unset)
+        - address: api.anthropic.com
+        - address: api.openai.com
+        - address: generativelanguage.googleapis.com
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/0ec973a8-7259-417b-9d3d-60ca931f6fc6

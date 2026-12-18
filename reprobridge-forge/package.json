@@ -1,0 +1,25 @@
+{
+  "name": "reprobridge-forge",
+  "version": "2.6.0",
+  "private": true,
+  "description": "ReproBridge AI — Atlassian Forge app. Turn customer-reported bugs into reproducible engineering fixes.",
+  "scripts": {
+    "build:ui": "cd frontend && bun run build",
+    "lint": "forge lint",
+    "register": "forge register",
+    "deploy": "forge deploy",
+    "install:forge": "forge install",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.1.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,1023 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→// ═══════════════════════════════════════════════════════════════
+     4→     4→// REPROBRIDGE AI — Settings view.
+     5→     5→// Integrations (honest, never fake-connected), AI engine, data
+     6→     6→// retention, full audit trail and clearly-labeled demo data.
+     7→     7→// ═══════════════════════════════════════════════════════════════
+     8→     8→
+     9→     9→import { useCallback, useEffect, useMemo, useState } from "react";
+    10→    10→import { format } from "date-fns";
+    11→    11→import { Check, Copy, Database, Loader2, Network, ShieldCheck, Trash2 } from "lucide-react";
+    12→    12→import { toast } from "sonner";
+    13→    13→
+    14→    14→import {
+    15→    15→  AlertDialog,
+    16→    16→  AlertDialogAction,
+    17→    17→  AlertDialogCancel,
+    18→    18→  AlertDialogContent,
+    19→    19→  AlertDialogDescription,
+    20→    20→  AlertDialogFooter,
+    21→    21→  AlertDialogHeader,
+    22→    22→  AlertDialogTitle,
+    23→    23→  AlertDialogTrigger,
+    24→    24→} from "@/components/ui/alert-dialog";
+    25→    25→import { Badge } from "@/components/ui/badge";
+    26→    26→import { Button } from "@/components/ui/button";
+    27→    27→import {
+    28→    28→  Card,
+    29→    29→  CardAction,
+    30→    30→  CardContent,
+    31→    31→  CardDescription,
+    32→    32→  CardHeader,
+    33→    33→  CardTitle,
+    34→    34→} from "@/components/ui/card";
+    35→    35→import { Input } from "@/components/ui/input";
+    36→    36→import { Label } from "@/components/ui/label";
+    37→    37→import { ScrollArea } from "@/components/ui/scroll-area";
+    38→    38→import {
+    39→    39→  Select,
+    40→    40→  SelectContent,
+    41→    41→  SelectItem,
+    42→    42→  SelectTrigger,
+    43→    43→  SelectValue,
+    44→    44→} from "@/components/ui/select";
+    45→    45→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+    46→    46→import { api, ApiError } from "@/lib/reprobridge/client/api-client";
+    47→    47→import type { AuditDTO, IntegrationConfigDTO, SettingsDTO, TwgDiscoverResponse } from "@/lib/reprobridge/types";
+    48→    48→import { cn } from "@/lib/utils";
+    49→    49→
+    50→    50→import { SkeletonList, StatePanel } from "../state-panel";
+    51→    51→import { PageHeader } from "../widgets";
+    52→    52→import type { ViewProps } from "../use-hash-route";
+    53→    53→
+    54→    54→type LoadState = "loading" | "ready" | "error";
+    55→    55→type ProductKey = "jira" | "jsm" | "bitbucket" | "confluence" | "teamwork";
+    56→    56→
+    57→    57→const PRODUCTS: ProductKey[] = ["jira", "jsm", "bitbucket", "confluence"];
+    58→    58→const AUDIT_PAGE_SIZE = 60;
+    59→    59→
+    60→    60→const PRODUCT_META: Record<ProductKey, { title: string; description: string; fields: { key: string; label: string; placeholder: string }[] }> = {
+    61→    61→  jira: {
+    62→    62→    title: "Jira",
+    63→    63→    description: "Bug creation, fix versions and issue status writes happen here once credentials are verified.",
+    64→    64→    fields: [
+    65→    65→      { key: "siteUrl", label: "Site URL", placeholder: "https://your-site.atlassian.net" },
+    66→    66→      { key: "projectKey", label: "Project key", placeholder: "SUP" },
+    67→    67→    ],
+    68→    68→  },
+    69→    69→  jsm: {
+    70→    70→    title: "Jira Service Management",
+    71→    71→    description: "Service desk projects that feed support cases into ReproBridge.",
+    72→    72→    fields: [
+    73→    73→      { key: "siteUrl", label: "Site URL", placeholder: "https://your-site.atlassian.net" },
+    74→    74→      { key: "serviceDeskId", label: "Service desk ID", placeholder: "12" },
+    75→    75→    ],
+    76→    76→  },
+    77→    77→  bitbucket: {
+    78→    78→    title: "Bitbucket",
+    79→    79→    description: "Repository and pull request checks for the engineering bridge.",
+    80→    80→    fields: [
+    81→    81→      { key: "workspace", label: "Workspace", placeholder: "acme" },
+    82→    82→      { key: "repoSlug", label: "Repository slug", placeholder: "web-app" },
+    83→    83→    ],
+    84→    84→  },
+    85→    85→  confluence: {
+    86→    86→    title: "Confluence",
+    87→    87→    description: "Knowledge base lookups used for similar-issue context.",
+    88→    88→    fields: [
+    89→    89→      { key: "siteUrl", label: "Site URL", placeholder: "https://your-site.atlassian.net" },
+    90→    90→      { key: "spaceKey", label: "Space key", placeholder: "ENG" },
+    91→    91→    ],
+    92→    92→  },
+    93→    93→  // Teamwork Graph renders via its own dedicated card (no config fields).
+    94→    94→  teamwork: {
+    95→    95→    title: "Teamwork Graph",
+    96→    96→    description: "Bonus-category enrichment; managed by the dedicated Teamwork Graph card.",
+    97→    97→    fields: [],
+    98→    98→  },
+    99→    99→};
+   100→   100→
+   101→   101→const HONESTY_POINTS = [
+   102→   102→  "Evidence-backed AI — every fact cites verbatim evidence from the ticket",
+   103→   103→  "Facts vs hypotheses separated — assumptions are never presented as truth",
+   104→   104→  "Human-approved writes — Jira updates happen only after explicit approval",
+   105→   105→  "One bounded retry, then PARTIAL — invented data is never shown",
+   106→   106→  "Ticket text is redacted before the AI sees it",
+   107→   107→  "No key configured? AI steps stay disabled — never faked",
+   108→   108→] as const;
+   109→   109→
+   110→   110→function TrustHonestyCard() {
+   111→   111→  return (
+   112→   112→    <Card>
+   113→   113→      <CardHeader>
+   114→   114→        <CardTitle className="flex items-center gap-2">
+   115→   115→          <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
+   116→   116→          Trust &amp; honesty model
+   117→   117→        </CardTitle>
+   118→   118→        <CardDescription>
+   119→   119→          The guarantees this workspace runs by — collected here so the rest of the UI stays clean.
+   120→   120→        </CardDescription>
+   121→   121→      </CardHeader>
+   122→   122→      <CardContent>
+   123→   123→        <ul className="grid gap-x-6 gap-y-2.5 md:grid-cols-2">
+   124→   124→          {HONESTY_POINTS.map((point) => (
+   125→   125→            <li key={point} className="flex items-start gap-2 text-sm text-muted-foreground">
+   126→   126→              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success/70" aria-hidden />
+   127→   127→              <span>{point}</span>
+   128→   128→            </li>
+   129→   129→          ))}
+   130→   130→        </ul>
+   131→   131→      </CardContent>
+   132→   132→    </Card>
+   133→   133→  );
+   134→   134→}
+   135→   135→
+   136→   136→const OUTCOME_STYLE: Record<string, string> = {
+   137→   137→  OK: "border-success/30 bg-success/15 text-success",
+   138→   138→  PARTIAL: "border-warning/30 bg-warning/15 text-warning",
+   139→   139→  ERROR: "border-danger/30 bg-danger/15 text-danger",
+   140→   140→};
+   141→   141→
+   142→   142→function timestampLabel(iso: string, pattern: string, fallback: string): string {
+   143→   143→  const ts = new Date(iso);
+   144→   144→  return Number.isNaN(ts.getTime()) ? fallback : format(ts, pattern);
+   145→   145→}
+   146→   146→
+   147→   147→function ActorBadge({ actor }: { actor: string }) {
+   148→   148→  if (actor === "user") return <Badge variant="default" className="text-xs">user</Badge>;
+   149→   149→  if (actor === "ai") return <Badge variant="secondary" className="text-xs">ai</Badge>;
+   150→   150→  if (actor === "system") return <Badge variant="outline" className="text-xs">system</Badge>;
+   151→   151→  return (
+   152→   152→    <Badge variant="outline" className="border-transparent bg-muted text-xs text-muted-foreground">
+   153→   153→      {actor}
+   154→   154→    </Badge>
+   155→   155→  );
+   156→   156→}
+   157→   157→
+   158→   158→function AuditRow({ item }: { item: AuditDTO }) {
+   159→   159→  return (
+   160→   160→    <div className="grid gap-1 rounded-lg border border-border/70 px-3 py-2 md:grid-cols-[112px_72px_minmax(0,1.2fr)_minmax(0,1.3fr)_92px_118px] md:items-center md:gap-3">
+   161→   161→      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+   162→   162→        {timestampLabel(item.createdAt, "MMM d, HH:mm:ss", item.createdAt)}
+   163→   163→      </span>
+   164→   164→      <span className="flex"><ActorBadge actor={item.actor} /></span>
+   165→   165→      <span className="truncate font-mono text-xs font-medium">{item.action}</span>
+   166→   166→      <span className="truncate font-mono text-xs text-muted-foreground">
+   167→   167→        {item.entityType ?? "—"}
+   168→   168→        {item.entityId ? ` · ${item.entityId}` : ""}
+   169→   169→      </span>
+   170→   170→      <span className="flex">
+   171→   171→        <Badge variant="outline" className={cn("text-xs", OUTCOME_STYLE[item.outcome] ?? "border-transparent bg-muted text-muted-foreground")}>
+   172→   172→          {item.outcome}
+   173→   173→        </Badge>
+   174→   174→      </span>
+   175→   175→      <span className="truncate font-mono text-[11px] text-muted-foreground" title={`Correlation ${item.correlationId}`}>
+   176→   176→        {item.correlationId.slice(0, 14)}
+   177→   177→      </span>
+   178→   178→    </div>
+   179→   179→  );
+   180→   180→}
+   181→   181→
+   182→   182→function IntegrationCard({
+   183→   183→  integration,
+   184→   184→  onSave,
+   185→   185→  saving,
+   186→   186→}: {
+   187→   187→  integration: IntegrationConfigDTO;
+   188→   188→  onSave: (product: ProductKey, config: Record<string, string>) => void;
+   189→   189→  saving: boolean;
+   190→   190→}) {  const product = PRODUCTS.includes(integration.product as ProductKey)
+   191→   191→    ? (integration.product as ProductKey)
+   192→   192→    : null;
+   193→   193→  const meta = product ? PRODUCT_META[product] : null;
+   194→   194→
+   195→   195→  const [draft, setDraft] = useState<Record<string, string>>(() => {
+   196→   196→    const initial: Record<string, string> = {};
+   197→   197→    for (const field of meta?.fields ?? []) initial[field.key] = integration.config[field.key] ?? "";
+   198→   198→    return initial;
+   199→   199→  });
+   200→   200→
+   201→   201→  if (!product || !meta) return null;
+   202→   202→
+   203→   203→  const handleSave = () => {
+   204→   204→    const config: Record<string, string> = {};
+   205→   205→    for (const field of meta.fields) config[field.key] = (draft[field.key] ?? "").trim();
+   206→   206→    onSave(product, config);
+   207→   207→  };
+   208→   208→
+   209→   209→  return (
+   210→   210→    <Card>
+   211→   211→      <CardHeader>
+   212→   212→        <CardTitle>{meta.title}</CardTitle>
+   213→   213→        <CardDescription>{meta.description}</CardDescription>
+   214→   214→        <CardAction>
+   215→   215→          {integration.connected ? (
+   216→   216→            <Badge variant="outline" className="border-success/30 bg-success/15 text-success">
+   217→   217→              Connected
+   218→   218→            </Badge>
+   219→   219→          ) : (
+   220→   220→            <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground">
+   221→   221→              Disconnected
+   222→   222→            </Badge>
+   223→   223→          )}
+   224→   224→        </CardAction>
+   225→   225→      </CardHeader>
+   226→   226→      <CardContent className="space-y-4">
+   227→   227→        <StatePanel
+   228→   228→          state="disconnected"
+   229→   229→          compact
+   230→   230→          title="Not connected"
+   231→   231→          description="Configuration can be saved, but the integration stays disconnected until real credentials are verified by the platform (Forge OAuth scopes in production)."
+   232→   232→        />
+   233→   233→        <div className="grid gap-4 sm:grid-cols-2">
+   234→   234→          {meta.fields.map((field) => (
+   235→   235→            <div key={field.key} className="space-y-2">
+   236→   236→              <Label htmlFor={`${product}-${field.key}`}>{field.label}</Label>
+   237→   237→              <Input
+   238→   238→                id={`${product}-${field.key}`}
+   239→   239→                value={draft[field.key] ?? ""}
+   240→   240→                onChange={(e) => setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))}
+   241→   241→                placeholder={field.placeholder}
+   242→   242→                autoComplete="off"
+   243→   243→                className="min-h-[44px]"
+   244→   244→              />
+   245→   245→            </div>
+   246→   246→          ))}
+   247→   247→        </div>
+   248→   248→        <div className="flex flex-wrap items-center justify-between gap-3">
+   249→   249→          <p className="text-xs text-muted-foreground">
+   250→   250→            Last updated {timestampLabel(integration.updatedAt, "MMM d, HH:mm", "never")}
+   251→   251→          </p>
+   252→   252→          <Button onClick={handleSave} disabled={saving} className="min-h-[44px]">
+   253→   253→            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+   254→   254→            Save configuration
+   255→   255→          </Button>
+   256→   256→        </div>
+   257→   257→      </CardContent>
+   258→   258→    </Card>
+   259→   259→  );
+   260→   260→}
+   261→   261→
+   262→   262→// ── AI engine card (BYO provider — honest states only) ─────────────
+   263→   263→
+   264→   264→const AI_PROVIDER_OPTIONS = [
+   265→   265→  { value: "unset", label: "Not configured — AI stays honestly disabled" },
+   266→   266→  { value: "byo-gemini", label: "Google Gemini — free tier available (fastest to try)" },
+   267→   267→  { value: "byo-anthropic", label: "Anthropic (Claude) — bring your own key" },
+   268→   268→  { value: "byo-openai", label: "OpenAI (GPT) — bring your own key" },
+   269→   269→] as const;
+   270→   270→
+   271→   271→const DEFAULT_MODEL_HINT: Record<string, string> = {
+   272→   272→  unset: "",
+   273→   273→  "byo-anthropic": "claude-3-5-haiku-latest",
+   274→   274→  "byo-openai": "gpt-4o-mini",
+   275→   275→  "byo-gemini": "gemini-3.8-flash",
+   276→   276→};
+   277→   277→
+   278→   278→const PROVIDER_HELP: Record<string, string> = {
+   279→   279→  unset: "Ticket extraction, kit drafting and the assistant stay honestly disabled — no fake output.",
+   280→   280→  "byo-anthropic": "Uses claude-3-5-haiku-latest by default — fast and inexpensive.",
+   281→   281→  "byo-openai": "Uses gpt-4o-mini by default — fast and inexpensive.",
+   282→   282→  "byo-gemini": "Uses gemini-3.8-flash by default — Google AI Studio offers a free API key, no credit card needed.",
+   283→   283→};
+   284→   284→
+   285→   285→const SECRET_COMMAND: Record<string, string> = {
+   286→   286→  "byo-anthropic": "forge variables set ANTHROPIC_API_KEY=<your-anthropic-key>",
+   287→   287→  "byo-openai": "forge variables set OPENAI_API_KEY=<your-openai-key>",
+   288→   288→  "byo-gemini": "forge variables set GEMINI_API_KEY=<your-gemini-key>",
+   289→   289→};
+   290→   290→
+   291→   291→const KEY_CONSOLE_URL: Record<string, { label: string; url: string }> = {
+   292→   292→  "byo-anthropic": { label: "console.anthropic.com", url: "https://console.anthropic.com/settings/keys" },
+   293→   293→  "byo-openai": { label: "platform.openai.com/api-keys", url: "https://platform.openai.com/api-keys" },
+   294→   294→  "byo-gemini": { label: "aistudio.google.com/apikey (free)", url: "https://aistudio.google.com/apikey" },
+   295→   295→};
+   296→   296→
+   297→   297→function StepBadge({ n }: { n: number }) {
+   298→   298→  return (
+   299→   299→    <span
+   300→   300→      aria-hidden
+   301→   301→      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+   302→   302→    >
+   303→   303→      {n}
+   304→   304→    </span>
+   305→   305→  );
+   306→   306→}
+   307→   307→
+   308→   308→function AiEngineCard({
+   309→   309→  integration,
+   310→   310→  onSave,
+   311→   311→  saving,
+   312→   312→}: {
+   313→   313→  integration: IntegrationConfigDTO;
+   314→   314→  onSave: (product: "ai", config: Record<string, string>) => void;
+   315→   315→  saving: boolean;
+   316→   316→}) {
+   317→   317→  const [providerDraft, setProviderDraft] = useState<string>(integration.config.provider ?? "unset");
+   318→   318→  const [modelDraft, setModelDraft] = useState<string>(integration.config.model ?? "");
+   319→   319→  const [copied, setCopied] = useState(false);
+   320→   320→
+   321→   321→  const provider = integration.config.provider ?? "unset";
+   322→   322→  const keyMissing = provider !== "unset" && !integration.connected;
+   323→   323→
+   324→   324→  const handleSave = () => {
+   325→   325→    const config: Record<string, string> = { provider: providerDraft };
+   326→   326→    if (modelDraft.trim()) config.model = modelDraft.trim();
+   327→   327→    onSave("ai", config);
+   328→   328→  };
+   329→   329→
+   330→   330→  const copyCommand = async () => {
+   331→   331→    const cmd = SECRET_COMMAND[providerDraft];
+   332→   332→    if (!cmd) return;
+   333→   333→    try {
+   334→   334→      await navigator.clipboard.writeText(cmd);
+   335→   335→      setCopied(true);
+   336→   336→      window.setTimeout(() => setCopied(false), 2000);
+   337→   337→    } catch {
+   338→   338→      // Clipboard unavailable inside the iframe — the text stays selectable.
+   339→   339→    }
+   340→   340→  };
+   341→   341→
+   342→   342→  return (
+   343→   343→    <Card>
+   344→   344→      <CardHeader>
+   345→   345→        <CardTitle>AI engine</CardTitle>
+   346→   346→        <CardAction>
+   347→   347→          {provider === "unset" ? (
+   348→   348→            <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground">
+   349→   349→              Not configured
+   350→   350→            </Badge>
+   351→   351→          ) : integration.connected ? (
+   352→   352→            <Badge variant="outline" className="border-success/30 bg-success/15 text-success">
+   353→   353→              Connected · {provider.replace("byo-", "")}
+   354→   354→            </Badge>
+   355→   355→          ) : (
+   356→   356→            <Badge variant="outline" className="border-warning/30 bg-warning/15 text-warning">
+   357→   357→              Key missing
+   358→   358→            </Badge>
+   359→   359→          )}
+   360→   360→        </CardAction>
+   361→   361→        <CardDescription>
+   362→   362→          Ticket extraction and kit drafting run real LLM calls. Connect a provider in three steps — the API key
+   363→   363→          never passes through this UI and is never stored in app storage.
+   364→   364→        </CardDescription>
+   365→   365→      </CardHeader>
+   366→   366→      <CardContent className="space-y-4">
+   367→   367→        {provider === "unset" ? (
+   368→   368→          <StatePanel
+   369→   369→            state="disconnected"
+   370→   370→            compact
+   371→   371→            title="AI steps are disabled until a provider is configured"
+   372→   372→            description="Run AI Analysis, kit drafting and the assistant will return a clear disabled message instead of fake output. Connect a provider below to enable them."
+   373→   373→          />
+   374→   374→        ) : keyMissing ? (
+   375→   375→          <StatePanel
+   376→   376→            state="disconnected"
+   377→   377→            compact
+   378→   378→            title="Provider selected, API key missing"
+   379→   379→            description="The connection cannot be verified until the key exists in Forge's encrypted secret store — finish step 2 below, then save again."
+   380→   380→          />
+   381→   381→        ) : null}
+   382→   382→
+   383→   383→        {/* Step 1 — pick a provider */}
+   384→   384→        <div className="space-y-3 rounded-xl border border-border/70 p-4">
+   385→   385→          <div className="flex items-center gap-2.5">
+   386→   386→            <StepBadge n={1} />
+   387→   387→            <p className="text-sm font-semibold">Pick a provider</p>
+   388→   388→          </div>
+   389→   389→          <div className="grid gap-4 sm:grid-cols-2">
+   390→   390→            <div className="space-y-2">
+   391→   391→              <Label htmlFor="ai-provider">Provider</Label>
+   392→   392→              <Select value={providerDraft} onValueChange={setProviderDraft}>
+   393→   393→                <SelectTrigger id="ai-provider" className="min-h-[44px]" aria-label="AI provider">
+   394→   394→                  <SelectValue />
+   395→   395→                </SelectTrigger>
+   396→   396→                <SelectContent>
+   397→   397→                  {AI_PROVIDER_OPTIONS.map((opt) => (
+   398→   398→                    <SelectItem key={opt.value} value={opt.value}>
+   399→   399→                      {opt.label}
+   400→   400→                    </SelectItem>
+   401→   401→                  ))}
+   402→   402→                </SelectContent>
+   403→   403→              </Select>
+   404→   404→            </div>
+   405→   405→            <div className="space-y-2">
+   406→   406→              <Label htmlFor="ai-model">Model override (optional)</Label>
+   407→   407→              <Input
+   408→   408→                id="ai-model"
+   409→   409→                value={modelDraft}
+   410→   410→                onChange={(e) => setModelDraft(e.target.value)}
+   411→   411→                placeholder={DEFAULT_MODEL_HINT[providerDraft] || "provider default"}
+   412→   412→                autoComplete="off"
+   413→   413→                disabled={providerDraft === "unset"}
+   414→   414→                className="min-h-[44px] font-mono"
+   415→   415→              />
+   416→   416→            </div>
+   417→   417→          </div>
+   418→   418→          <p className="text-xs text-muted-foreground">{PROVIDER_HELP[providerDraft]}</p>
+   419→   419→        </div>
+   420→   420→
+   421→   421→        {/* Step 2 — add the API key (one-time CLI command) */}
+   422→   422→        <div className={cn("space-y-3 rounded-xl border border-border/70 p-4", providerDraft === "unset" && "opacity-60")}>
+   423→   423→          <div className="flex items-center gap-2.5">
+   424→   424→            <StepBadge n={2} />
+   425→   425→            <p className="text-sm font-semibold">Add your API key — one-time CLI command</p>
+   426→   426→          </div>
+   427→   427→          {providerDraft === "unset" ? (
+   428→   428→            <p className="text-xs text-muted-foreground">Choose a provider first — the setup command appears here.</p>
+   429→   429→          ) : (
+   430→   430→            <>
+   431→   431→              <div className="flex items-stretch gap-2">
+   432→   432→                <code className="min-h-[44px] flex-1 overflow-x-auto rounded-lg border border-border bg-muted/50 px-3 py-2.5 font-mono text-xs text-foreground">
+   433→   433→                  {SECRET_COMMAND[providerDraft]}
+   434→   434→                </code>
+   435→   435→                <Button variant="outline" className="min-h-[44px] shrink-0" onClick={() => void copyCommand()}>
+   436→   436→                  {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+   437→   437→                  {copied ? "Copied" : "Copy"}
+   438→   438→                </Button>
+   439→   439→              </div>
+   440→   440→              <p className="text-xs leading-relaxed text-muted-foreground">
+   441→   441→                Get a key:{" "}
+   442→   442→                <a
+   443→   443→                  href={KEY_CONSOLE_URL[providerDraft].url}
+   444→   444→                  target="_blank"
+   445→   445→                  rel="noreferrer"
+   446→   446→                  className="font-medium text-primary underline underline-offset-2"
+   447→   447→                >
+   448→   448→                  {KEY_CONSOLE_URL[providerDraft].label}
+   449→   449→                </a>
+   450→   450→                . Keys live in Forge&apos;s encrypted secret store — never in app storage, never returned to this UI,
+   451→   451→                never logged.
+   452→   452→              </p>
+   453→   453→            </>
+   454→   454→          )}
+   455→   455→        </div>
+   456→   456→
+   457→   457→        {/* Step 3 — save & verify */}
+   458→   458→        <div className="space-y-3 rounded-xl border border-border/70 p-4">
+   459→   459→          <div className="flex items-center gap-2.5">
+   460→   460→            <StepBadge n={3} />
+   461→   461→            <p className="text-sm font-semibold">Save &amp; verify</p>
+   462→   462→          </div>
+   463→   463→          <p className="text-xs text-muted-foreground">
+   464→   464→            Saving runs the honest probe: the badge flips to Connected only when the provider AND its key resolve.
+   465→   465→            Nothing here can fake a connection.
+   466→   466→          </p>
+   467→   467→          <div className="flex flex-wrap items-center justify-between gap-3">
+   468→   468→            <p className="text-xs text-muted-foreground">
+   469→   469→              Last updated {timestampLabel(integration.updatedAt, "MMM d, HH:mm", "never")}
+   470→   470→            </p>
+   471→   471→            <Button onClick={handleSave} disabled={saving} className="min-h-[44px]">
+   472→   472→              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
+   473→   473→              Save &amp; verify provider
+   474→   474→            </Button>
+   475→   475→          </div>
+   476→   476→        </div>
+   477→   477→      </CardContent>
+   478→   478→    </Card>
+   479→   479→  );
+   480→   480→}
+   481→   481→
+   482→   482→// ── Teamwork Graph card (bonus category — probe + schema discovery) ──
+   483→   483→
+   484→   484→function TeamworkCard({
+   485→   485→  integration,
+   486→   486→  onSave,
+   487→   487→  saving,
+   488→   488→}: {
+   489→   489→  integration: IntegrationConfigDTO;
+   490→   490→  onSave: (product: ProductKey, config: Record<string, string>) => void;
+   491→   491→  saving: boolean;
+   492→   492→}) {
+   493→   493→  const [discovering, setDiscovering] = useState(false);
+   494→   494→  const [discovery, setDiscovery] = useState<TwgDiscoverResponse | null>(null);
+   495→   495→
+   496→   496→  const cachedAt = (() => {
+   497→   497→    try {
+   498→   498→      const parsed = JSON.parse(integration.config.discoveredSchema ?? "null") as { discoveredAt?: string } | null;
+   499→   499→      return parsed?.discoveredAt ?? "";
+   500→   500→    } catch {
+   501→   501→      return "";
+   502→   502→    }
+   503→   503→  })();
+   504→   504→
+   505→   505→  async function discover() {
+   506→   506→    setDiscovering(true);
+   507→   507→    try {
+   508→   508→      const res = await api<TwgDiscoverResponse>("/api/teamwork/discover", { json: {} });
+   509→   509→      setDiscovery(res);
+   510→   510→      if (res.discovered) {
+   511→   511→        toast.success(`Schema discovered: ${res.summary?.rootFieldNames.length ?? 0} root fields`);
+   512→   512→      } else {
+   513→   513→        toast.warning(res.error ?? "Schema discovery returned nothing — stays off, nothing fabricated");
+   514→   514→      }
+   515→   515→    } catch (err) {
+   516→   516→      toast.error(err instanceof ApiError ? err.message : "Schema discovery failed.");
+   517→   517→    } finally {
+   518→   518→      setDiscovering(false);
+   519→   519→    }
+   520→   520→  }
+   521→   521→
+   522→   522→  return (
+   523→   523→    <Card>
+   524→   524→      <CardHeader>
+   525→   525→        <CardTitle className="flex flex-wrap items-center gap-2">
+   526→   526→          Teamwork Graph
+   527→   527→          <Badge variant="outline" className="text-[10px]">bonus</Badge>
+   528→   528→        </CardTitle>
+   529→   529→        <CardDescription>
+   530→   530→          Atlassian Teamwork Graph enrichment for support cases (related goals, teams, work).
+   531→   531→          Queries are built ONLY from the schema the live endpoint reports via GraphQL
+   532→   532→          introspection — never guessed, never fabricated.
+   533→   533→        </CardDescription>
+   534→   534→        <CardAction>
+   535→   535→          {integration.connected ? (
+   536→   536→            <Badge variant="outline" className="border-success/30 bg-success/15 text-success">
+   537→   537→              Connected
+   538→   538→            </Badge>
+   539→   539→          ) : (
+   540→   540→            <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground">
+   541→   541→              Disconnected
+   542→   542→            </Badge>
+   543→   543→          )}
+   544→   544→        </CardAction>
+   545→   545→      </CardHeader>
+   546→   546→      <CardContent className="space-y-4">
+   547→   547→        <div className="flex flex-wrap items-center gap-3">
+   548→   548→          <Button onClick={() => onSave("teamwork", {})} disabled={saving} className="min-h-[44px]">
+   549→   549→            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
+   550→   550→            Save &amp; verify connection
+   551→   551→          </Button>
+   552→   552→          <Button variant="outline" onClick={() => void discover()} disabled={discovering} className="min-h-[44px]">
+   553→   553→            {discovering ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Network aria-hidden />}
+   554→   554→            Discover graph schema
+   555→   555→          </Button>
+   556→   556→        </div>
+   557→   557→        {cachedAt ? (
+   558→   558→          <p className="text-xs text-muted-foreground">
+   559→   559→            Discovered schema cached {timestampLabel(cachedAt, "MMM d, HH:mm", cachedAt)} — related-work queries are shaped from it (24h freshness).
+   560→   560→          </p>
+   561→   561→        ) : (
+   562→   562→          <p className="text-xs text-muted-foreground">
+   563→   563→            No discovered schema cached yet — related-work enrichment stays off until discovery succeeds (honest state).
+   564→   564→          </p>
+   565→   565→        )}
+   566→   566→        {discovery && !discovery.discovered && discovery.error ? (
+   567→   567→          <p className="rounded-md border border-warning/30 bg-warning/15 px-3 py-2 text-xs text-warning">
+   568→   568→            Discovery failed: {discovery.error}
+   569→   569→          </p>
+   570→   570→        ) : null}
+   571→   571→        {discovery?.discovered && discovery.summary ? (
+   572→   572→          <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
+   573→   573→            <p className="text-xs font-semibold">Discovered schema ({discovery.summary.queryTypeName})</p>
+   574→   574→            <div className="flex flex-wrap gap-1.5">
+   575→   575→              {discovery.summary.rootFieldNames.map((name) => (
+   576→   576→                <Badge key={name} variant="outline" className="font-mono text-[10px]">{name}</Badge>
+   577→   577→              ))}
+   578→   578→            </div>
+   579→   579→            <p className="text-xs text-muted-foreground">
+   580→   580→              Introspected types: {discovery.summary.introspectedTypes.map((t) => `${t.name} (${t.fieldCount})`).join(", ") || "none"}
+   581→   581→            </p>
+   582→   582→          </div>
+   583→   583→        ) : null}
+   584→   584→        <p className="text-xs text-muted-foreground">
+   585→   585→          Last updated {timestampLabel(integration.updatedAt, "MMM d, HH:mm", "never")}
+   586→   586→        </p>
+   587→   587→      </CardContent>
+   588→   588→    </Card>
+   589→   589→  );
+   590→   590→}
+   591→   591→
+   592→   592→export function SettingsView({ navigate }: ViewProps) {
+   593→   593→  // ── Settings (integrations + retention) ─────────────────────────
+   594→   594→  const [settings, setSettings] = useState<SettingsDTO | null>(null);
+   595→   595→  const [loadState, setLoadState] = useState<LoadState>("loading");
+   596→   596→  const [loadError, setLoadError] = useState("");
+   597→   597→  const [savingProduct, setSavingProduct] = useState<string | null>(null);
+   598→   598→  const [retentionDays, setRetentionDays] = useState("");
+   599→   599→  const [savingRetention, setSavingRetention] = useState(false);
+   600→   600→
+   601→   601→  // ── Audit log (kept at this level so state survives tab switches)
+   602→   602→  const [auditItems, setAuditItems] = useState<AuditDTO[]>([]);
+   603→   603→  const [auditTotal, setAuditTotal] = useState(0);
+   604→   604→  const [auditPage, setAuditPage] = useState(1);
+   605→   605→  const [auditLoading, setAuditLoading] = useState(false);
+   606→   606→  const [auditError, setAuditError] = useState("");
+   607→   607→  const [auditAction, setAuditAction] = useState("ALL");
+   608→   608→  const [knownActions, setKnownActions] = useState<string[]>([]);
+   609→   609→
+   610→   610→  // ── Demo data ───────────────────────────────────────────────────
+   611→   611→  const [demoPending, setDemoPending] = useState<"seed" | "purge" | null>(null);
+   612→   612→
+   613→   613→  const loadSettings = useCallback(async () => {
+   614→   614→    setLoadState("loading");
+   615→   615→    setLoadError("");
+   616→   616→    try {
+   617→   617→      const res = await api<SettingsDTO>("/api/settings");
+   618→   618→      setSettings(res);
+   619→   619→      setRetentionDays(String(res.dataRetentionDays));
+   620→   620→      setLoadState("ready");
+   621→   621→    } catch (err) {
+   622→   622→      setLoadError(err instanceof ApiError ? err.message : "Unexpected error while loading settings.");
+   623→   623→      setLoadState("error");
+   624→   624→    }
+   625→   625→  }, []);
+   626→   626→
+   627→   627→  useEffect(() => {
+   628→   628→    void loadSettings();
+   629→   629→  }, [loadSettings]);
+   630→   630→
+   631→   631→  const saveIntegration = useCallback(async (product: ProductKey | "ai", config: Record<string, string>) => {
+   632→   632→    setSavingProduct(product);
+   633→   633→    try {
+   634→   634→      const updated = await api<SettingsDTO>("/api/settings", { method: "PUT", json: { product, config } });
+   635→   635→      setSettings(updated);
+   636→   636→      const state = updated.integrations.find((i) => i.product === product)?.connected;
+   637→   637→      if (state === true) {
+   638→   638→        toast.success("Saved — connection verified by a live platform probe (honest state)");
+   639→   639→      } else {
+   640→   640→        toast.warning("Saved — connection NOT verified by the platform yet (honest state)");
+   641→   641→      }
+   642→   642→    } catch (err) {
+   643→   643→      toast.error(err instanceof ApiError ? err.message : "Could not save the configuration.");
+   644→   644→    } finally {
+   645→   645→      setSavingProduct(null);
+   646→   646→    }
+   647→   647→  }, []);
+   648→   648→
+   649→   649→  const saveRetention = useCallback(async () => {
+   650→   650→    const days = Number.parseInt(retentionDays, 10);
+   651→   651→    if (!Number.isFinite(days) || days < 30 || days > 365) {
+   652→   652→      toast.error("Data retention must be a whole number between 30 and 365 days.");
+   653→   653→      return;
+   654→   654→    }
+   655→   655→    setSavingRetention(true);
+   656→   656→    try {
+   657→   657→      const updated = await api<SettingsDTO>("/api/settings", {
+   658→   658→        method: "PUT",
+   659→   659→        json: { product: "jira", config: {}, dataRetentionDays: days },
+   660→   660→      });
+   661→   661→      setSettings(updated);
+   662→   662→      setRetentionDays(String(updated.dataRetentionDays));
+   663→   663→      toast.success(`Data retention set to ${updated.dataRetentionDays} days`);
+   664→   664→    } catch (err) {
+   665→   665→      toast.error(err instanceof ApiError ? err.message : "Could not update data retention.");
+   666→   666→    } finally {
+   667→   667→      setSavingRetention(false);
+   668→   668→    }
+   669→   669→  }, [retentionDays]);
+   670→   670→
+   671→   671→  // ── Audit log plumbing ──────────────────────────────────────────
+   672→   672→  const loadAudit = useCallback(async (page: number, action: string) => {
+   673→   673→    setAuditLoading(true);
+   674→   674→    setAuditError("");
+   675→   675→    try {
+   676→   676→      const res = await api<{ items: AuditDTO[]; total: number; page: number; pageSize: number }>(
+   677→   677→        `/api/audit?page=${page}&pageSize=${AUDIT_PAGE_SIZE}&action=${encodeURIComponent(action)}`
+   678→   678→      );
+   679→   679→      setAuditItems(res.items);
+   680→   680→      setAuditTotal(res.total);
+   681→   681→      setAuditPage(res.page);
+   682→   682→      setKnownActions((prev) => {
+   683→   683→        const next = new Set(prev);
+   684→   684→        for (const item of res.items) next.add(item.action);
+   685→   685→        return Array.from(next);
+   686→   686→      });
+   687→   687→    } catch (err) {
+   688→   688→      setAuditError(err instanceof ApiError ? err.message : "Could not load the audit log.");
+   689→   689→    } finally {
+   690→   690→      setAuditLoading(false);
+   691→   691→    }
+   692→   692→  }, []);
+   693→   693→
+   694→   694→  useEffect(() => {
+   695→   695→    void loadAudit(1, "ALL");
+   696→   696→  }, [loadAudit]);
+   697→   697→
+   698→   698→  const auditPageCount = Math.max(1, Math.ceil(auditTotal / AUDIT_PAGE_SIZE));
+   699→   699→
+   700→   700→  const onAuditActionChange = useCallback(
+   701→   701→    (value: string) => {
+   702→   702→      setAuditAction(value);
+   703→   703→      void loadAudit(1, value);
+   704→   704→    },
+   705→   705→    [loadAudit]
+   706→   706→  );
+   707→   707→
+   708→   708→  // ── Demo data actions ───────────────────────────────────────────
+   709→   709→  const runSeed = useCallback(async () => {
+   710→   710→    setDemoPending("seed");
+   711→   711→    try {
+   712→   712→      const res = await api<{ created: { key: string; id: string }[]; skipped: number }>("/api/demo", {
+   713→   713→        json: { action: "seed" },
+   714→   714→      });
+   715→   715→      toast.success(`Seeded ${res.created.length} synthetic tickets`);
+   716→   716→    } catch (err) {
+   717→   717→      toast.error(err instanceof ApiError ? err.message : "Could not seed demo data.");
+   718→   718→    } finally {
+   719→   719→      setDemoPending(null);
+   720→   720→    }
+   721→   721→  }, []);
+   722→   722→
+   723→   723→  const runPurge = useCallback(async () => {
+   724→   724→    setDemoPending("purge");
+   725→   725→    try {
+   726→   726→      const res = await api<{ deleted: number }>("/api/demo", { json: { action: "purge" } });
+   727→   727→      toast.success(`${res.deleted} synthetic records removed`);
+   728→   728→    } catch (err) {
+   729→   729→      toast.error(err instanceof ApiError ? err.message : "Could not remove demo data.");
+   730→   730→    } finally {
+   731→   731→      setDemoPending(null);
+   732→   732→    }
+   733→   733→  }, []);
+   734→   734→
+   735→   735→  const aiIntegration = useMemo(
+   736→   736→    () => settings?.integrations.find((i) => i.product === "ai") ?? null,
+   737→   737→    [settings]
+   738→   738→  );
+   739→   739→
+   740→   740→  return (
+   741→   741→    <div className="space-y-6">
+   742→   742→      <PageHeader
+   743→   743→        title="Settings"
+   744→   744→        description="Integrations, AI engine, retention and the audit trail."
+   745→   745→      />
+   746→   746→
+   747→   747→      {loadState === "loading" ? (
+   748→   748→        <SkeletonList rows={4} />
+   749→   749→      ) : loadState === "error" || !settings ? (
+   750→   750→        <StatePanel
+   751→   751→          state="error"
+   752→   752→          title="Could not load settings"
+   753→   753→          description={loadError || "An unexpected error occurred."}
+   754→   754→          action={{ label: "Retry", onClick: () => void loadSettings() }}
+   755→   755→        />
+   756→   756→      ) : (
+   757→   757→        <Tabs defaultValue="integrations" className="space-y-4">
+   758→   758→          <TabsList className="flex flex-wrap">
+   759→   759→            <TabsTrigger value="integrations" className="min-h-[44px]">
+   760→   760→              Integrations
+   761→   761→            </TabsTrigger>
+   762→   762→            <TabsTrigger value="ai" className="min-h-[44px]">
+   763→   763→              AI engine
+   764→   764→            </TabsTrigger>
+   765→   765→            <TabsTrigger value="audit" className="min-h-[44px]">
+   766→   766→              Audit log
+   767→   767→            </TabsTrigger>
+   768→   768→            <TabsTrigger value="demo" className="min-h-[44px]">
+   769→   769→              Demo data
+   770→   770→            </TabsTrigger>
+   771→   771→          </TabsList>
+   772→   772→
+   773→   773→          {/* ── Integrations ──────────────────────────────────────── */}
+   774→   774→          <TabsContent value="integrations" className="space-y-4">
+   775→   775→            <p className="text-sm text-muted-foreground">
+   776→   776→              Configure your integrations below. A connection flips to Connected only after the platform verifies it —
+   777→   777→              nothing here can fake a connection.
+   778→   778→            </p>
+   779→   779→            {PRODUCTS.map((product) => {
+   780→   780→              const integration =
+   781→   781→                settings.integrations.find((i) => i.product === product) ?? {
+   782→   782→                  product,
+   783→   783→                  connected: false,
+   784→   784→                  config: {},
+   785→   785→                  updatedAt: "",
+   786→   786→                };
+   787→   787→              return (
+   788→   788→                <IntegrationCard
+   789→   789→                  key={`${product}-${integration.updatedAt}`}
+   790→   790→                  integration={integration}
+   791→   791→                  onSave={(p, config) => void saveIntegration(p, config)}
+   792→   792→                  saving={savingProduct === product}
+   793→   793→                />
+   794→   794→              );
+   795→   795→            })}
+   796→   796→            {(() => {
+   797→   797→              const twg = settings.integrations.find((i) => i.product === "teamwork") ?? {
+   798→   798→                product: "teamwork",
+   799→   799→                connected: false,
+   800→   800→                config: {},
+   801→   801→                updatedAt: "",
+   802→   802→              };
+   803→   803→              return (
+   804→   804→                <TeamworkCard
+   805→   805→                  key={`teamwork-${twg.updatedAt}`}
+   806→   806→                  integration={twg}
+   807→   807→                  onSave={(p, config) => void saveIntegration(p, config)}
+   808→   808→                  saving={savingProduct === "teamwork"}
+   809→   809→                />
+   810→   810→              );
+   811→   811→            })()}
+   812→   812→          </TabsContent>
+   813→   813→
+   814→   814→          {/* ── AI engine ─────────────────────────────────────────── */}
+   815→   815→          <TabsContent value="ai" className="space-y-4">
+   816→   816→            {(() => {
+   817→   817→              const ai = aiIntegration ?? {
+   818→   818→                product: "ai",
+   819→   819→                connected: false,
+   820→   820→                config: { provider: "unset" },
+   821→   821→                updatedAt: "",
+   822→   822→              };
+   823→   823→              return (
+   824→   824→                <AiEngineCard
+   825→   825→                  key={`ai-${ai.updatedAt}`}
+   826→   826→                  integration={ai}
+   827→   827→                  onSave={(p, config) => void saveIntegration(p, config)}
+   828→   828→                  saving={savingProduct === "ai"}
+   829→   829→                />
+   830→   830→              );
+   831→   831→            })()}
+   832→   832→
+   833→   833→            <TrustHonestyCard />
+   834→   834→
+   835→   835→            <Card>
+   836→   836→              <CardHeader>
+   837→   837→                <CardTitle>Data retention</CardTitle>
+   838→   838→                <CardDescription>
+   839→   839→                  How long workspace and audit records are kept before cleanup.
+   840→   840→                </CardDescription>
+   841→   841→              </CardHeader>
+   842→   842→              <CardContent className="space-y-3">
+   843→   843→                <div className="space-y-2">
+   844→   844→                  <Label htmlFor="retention-days">Data retention (days)</Label>
+   845→   845→                  <div className="flex flex-wrap items-center gap-3">
+   846→   846→                    <Input
+   847→   847→                      id="retention-days"
+   848→   848→                      type="number"
+   849→   849→                      min={30}
+   850→   850→                      max={365}
+   851→   851→                      step={1}
+   852→   852→                      value={retentionDays}
+   853→   853→                      onChange={(e) => setRetentionDays(e.target.value)}
+   854→   854→                      className="min-h-[44px] w-32"
+   855→   855→                    />
+   856→   856→                    <Button
+   857→   857→                      onClick={() => void saveRetention()}
+   858→   858→                      disabled={savingRetention || loadState !== "ready"}
+   859→   859→                      className="min-h-[44px]"
+   860→   860→                    >
+   861→   861→                      {savingRetention ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+   862→   862→                      Save
+   863→   863→                    </Button>
+   864→   864→                  </div>
+   865→   865→                  <p className="text-xs text-muted-foreground">Minimum 30 days (audit continuity), maximum 365.</p>
+   866→   866→                </div>
+   867→   867→              </CardContent>
+   868→   868→            </Card>
+   869→   869→          </TabsContent>
+   870→   870→
+   871→   871→          {/* ── Audit log ─────────────────────────────────────────── */}
+   872→   872→          <TabsContent value="audit" className="space-y-4">
+   873→   873→            <Card>
+   874→   874→              <CardHeader>
+   875→   875→                <CardTitle>Audit trail</CardTitle>
+   876→   876→                <CardDescription>
+   877→   877→                  Every user, AI and system action with outcome and correlation id.
+   878→   878→                </CardDescription>
+   879→   879→              </CardHeader>
+   880→   880→              <CardContent className="space-y-4">
+   881→   881→                <div className="flex flex-wrap items-center gap-3">
+   882→   882→                  <Select value={auditAction} onValueChange={onAuditActionChange}>
+   883→   883→                    <SelectTrigger className="min-h-[44px] w-[240px]" aria-label="Filter audit log by action">
+   884→   884→                      <SelectValue placeholder="All actions" />
+   885→   885→                    </SelectTrigger>
+   886→   886→                    <SelectContent>
+   887→   887→                      <SelectItem value="ALL">All actions</SelectItem>
+   888→   888→                      {Array.from(knownActions)
+   889→   889→                        .sort()
+   890→   890→                        .map((action) => (
+   891→   891→                          <SelectItem key={action} value={action}>
+   892→   892→                            {action}
+   893→   893→                          </SelectItem>
+   894→   894→                        ))}
+   895→   895→                    </SelectContent>
+   896→   896→                  </Select>
+   897→   897→                  <p className="text-xs text-muted-foreground">
+   898→   898→                    {auditTotal} event{auditTotal === 1 ? "" : "s"}
+   899→   899→                  </p>
+   900→   900→                </div>
+   901→   901→
+   902→   902→                {auditLoading ? (
+   903→   903→                  <SkeletonList rows={5} />
+   904→   904→                ) : auditError ? (
+   905→   905→                  <StatePanel
+   906→   906→                    state="error"
+   907→   907→                    compact
+   908→   908→                    title="Could not load the audit log"
+   909→   909→                    description={auditError}
+   910→   910→                    action={{
+   911→   911→                      label: "Retry",
+   912→   912→                      onClick: () => void loadAudit(auditPage, auditAction),
+   913→   913→                    }}
+   914→   914→                  />
+   915→   915→                ) : auditItems.length === 0 ? (
+   916→   916→                  <StatePanel
+   917→   917→                    state="empty"
+   918→   918→                    compact
+   919→   919→                    title="No audit events"
+   920→   920→                    description="Actions will appear here as they happen in the workspace."
+   921→   921→                  />
+   922→   922→                ) : (
+   923→   923→                  <ScrollArea className="max-h-96 overflow-y-auto rounded-md border">
+   924→   924→                    <div className="space-y-2 p-3">
+   925→   925→                      {auditItems.map((item) => (
+   926→   926→                        <AuditRow key={item.id} item={item} />
+   927→   927→                      ))}
+   928→   928→                    </div>
+   929→   929→                  </ScrollArea>
+   930→   930→                )}
+   931→   931→
+   932→   932→                <div className="flex flex-wrap items-center justify-between gap-3">
+   933→   933→                  <p className="text-xs text-muted-foreground">
+   934→   934→                    Page {auditPage} of {auditPageCount}
+   935→   935→                  </p>
+   936→   936→                  <div className="flex gap-2">
+   937→   937→                    <Button
+   938→   938→                      variant="outline"
+   939→   939→                      size="sm"
+   940→   940→                      className="min-h-[44px]"
+   941→   941→                      disabled={auditLoading || auditPage <= 1}
+   942→   942→                      onClick={() => void loadAudit(auditPage - 1, auditAction)}
+   943→   943→                    >
+   944→   944→                      Previous
+   945→   945→                    </Button>
+   946→   946→                    <Button
+   947→   947→                      variant="outline"
+   948→   948→                      size="sm"
+   949→   949→                      className="min-h-[44px]"
+   950→   950→                      disabled={auditLoading || auditPage >= auditPageCount}
+   951→   951→                      onClick={() => void loadAudit(auditPage + 1, auditAction)}
+   952→   952→                    >
+   953→   953→                      Next
+   954→   954→                    </Button>
+   955→   955→                  </div>
+   956→   956→                </div>
+   957→   957→              </CardContent>
+   958→   958→            </Card>
+   959→   959→          </TabsContent>
+   960→   960→
+   961→   961→          {/* ── Demo data ─────────────────────────────────────────── */}
+   962→   962→          <TabsContent value="demo" className="space-y-4">
+   963→   963→            <Card>
+   964→   964→              <CardHeader>
+   965→   965→                <CardTitle>Demo data</CardTitle>
+   966→   966→                <CardDescription>Synthetic tickets for exploring the full pipeline safely.</CardDescription>
+   967→   967→              </CardHeader>
+   968→   968→              <CardContent className="space-y-4">
+   969→   969→                <p className="text-sm text-muted-foreground">
+   970→   970→                  Demo tickets are clearly labeled SYNTHETIC everywhere. They exist so the full pipeline can be
+   971→   971→                  explored without real customer data. Purging removes ONLY synthetic records — user-created cases
+   972→   972→                  are never touched.
+   973→   973→                </p>
+   974→   974→                <div className="flex flex-wrap items-center gap-3">
+   975→   975→                  <Button onClick={() => void runSeed()} disabled={demoPending !== null} className="min-h-[44px]">
+   976→   976→                    {demoPending === "seed" ? (
+   977→   977→                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+   978→   978→                    ) : (
+   979→   979→                      <Database className="h-4 w-4" aria-hidden />
+   980→   980→                    )}
+   981→   981→                    Load 5 synthetic demo tickets
+   982→   982→                  </Button>
+   983→   983→                  <AlertDialog>
+   984→   984→                    <AlertDialogTrigger asChild>
+   985→   985→                      <Button
+   986→   986→                        variant="outline"
+   987→   987→                        disabled={demoPending !== null}
+   988→   988→                        className="min-h-[44px] border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+   989→   989→                      >
+   990→   990→                        {demoPending === "purge" ? (
+   991→   991→                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+   992→   992→                        ) : (
+   993→   993→                          <Trash2 className="h-4 w-4" aria-hidden />
+   994→   994→                        )}
+   995→   995→                        Remove demo data
+   996→   996→                      </Button>
+   997→   997→                    </AlertDialogTrigger>
+   998→   998→                    <AlertDialogContent>
+   999→   999→                      <AlertDialogHeader>
+  1000→  1000→                        <AlertDialogTitle>Remove demo data?</AlertDialogTitle>
+  1001→  1001→                        <AlertDialogDescription>
+  1002→  1002→                          Only SYNTHETIC_SEED-labeled records are deleted. User-created cases are never touched.
+  1003→  1003→                        </AlertDialogDescription>
+  1004→  1004→                      </AlertDialogHeader>
+  1005→  1005→                      <AlertDialogFooter>
+  1006→  1006→                        <AlertDialogCancel disabled={demoPending === "purge"}>Cancel</AlertDialogCancel>
+  1007→  1007→                        <AlertDialogAction onClick={() => void runPurge()} disabled={demoPending === "purge"}>
+  1008→  1008→                          {demoPending === "purge" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+  1009→  1009→                          Remove synthetic records
+  1010→  1010→                        </AlertDialogAction>
+  1011→  1011→                      </AlertDialogFooter>
+  1012→  1012→                    </AlertDialogContent>
+  1013→  1013→                  </AlertDialog>
+  1014→  1014→                </div>
+  1015→  1015→              </CardContent>
+  1016→  1016→            </Card>
+  1017→  1017→          </TabsContent>
+  1018→  1018→        </Tabs>
+  1019→  1019→      )}
+  1020→  1020→    </div>
+  1021→  1021→  );
+  1022→  1022→}
+  1023→  1023→

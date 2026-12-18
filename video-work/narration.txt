@@ -1,0 +1,19 @@
+Hello there. Come a little closer, and let me show you something I have been building. It is called FixMate. An assistant that helps anyone inspect and repair the things they use every day.
+===
+You know how the story goes. Something breaks. The manual is long gone, the workshop is shut, and you are left staring at the thing, wondering where on earth to begin. That little moment of helplessness is exactly the problem FixMate was built to solve.
+===
+FixMate lives right inside your browser. Open it, and it greets you in plain, simple words. English, or Hindi, whichever suits you. No sign-ups, no fuss. Just a calm voice, and a steady hand for the job at hand.
+===
+Choose the demo scene, and a bicycle appears before you. Every important part is marked with a floating label. Brakes. Chain. Tyres. Like an old mechanic standing beside you, pointing at exactly what matters.
+===
+Tap any label, and FixMate explains what that part does, what usually goes wrong with it, and how to look it over properly. Step by step. Nothing rushed, nothing skipped.
+===
+And here is the part I am proudest of. It is not only bicycles. Take a photograph of your own object. A scooter. A gate lock. A water pump. Then place every anchor exactly where it belongs, with your own finger. FixMate never pretends to recognise anything on its own. It works with you, honestly.
+===
+Once your scene is ready, FixMate walks you through a careful inspection checklist. Look here. Check that. Mark it done. And if anything looks unsafe, it stops you with a warning, before you touch another thing.
+===
+When the inspection is over, you receive a clear summary. What passed, and what needs a closer look. So when you pick up your tools, nothing is forgotten.
+===
+Now, I will be straight with you, as one ought to be. This is a prototype. There is no magic camera that identifies every object by sight. But the foundation is real. The very same design runs as an AR lens on smart glasses, built for Snap's Lens Studio.
+===
+So the next time something breaks, do not despair. Take a breath. Open FixMate. Look at the problem properly, and repair it with confidence. FixMate. See the problem. Fix it with confidence.

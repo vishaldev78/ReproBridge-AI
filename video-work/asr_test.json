@@ -1,0 +1,14 @@
+{
+  "created": 1796621523,
+  "id": "202612071332024e46779e76b345af",
+  "request_id": "202612071332024e46779e76b345af",
+  "text": "Hello there, come a little closer and let me show you something I have been building. It is called Fixmate an assistant that helps anyone inspect and repair the things they use every day.",
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 285,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 324
+  }
+}

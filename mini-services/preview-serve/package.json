@@ -1,0 +1,5 @@
+{
+  "name": "preview-serve",
+  "private": true,
+  "scripts": { "dev": "bun --hot index.ts" }
+}

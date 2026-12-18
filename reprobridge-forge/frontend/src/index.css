@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* ReproBridge semantic tones */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+}
+
+/*
+ * REPROBRIDGE AI — product design tokens (APP_FLOW.md)
+ * Light-first SaaS theme (default). Dark theme via .dark on <html>.
+ * Violet primary — deliberately distinct from Atlassian's blue chrome
+ * so the app reads as its own product inside Jira.
+ */
+:root {
+  --radius: 0.625rem;
+  /* Light theme */
+  --background: #f6f7fb;
+  --foreground: #131629;
+  --card: #ffffff;
+  --card-foreground: #131629;
+  --popover: #ffffff;
+  --popover-foreground: #131629;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0f7;
+  --secondary-foreground: #131629;
+  --muted: #f1f2f7;
+  --muted-foreground: #646b80;
+  --accent: #f5f2fe;
+  --accent-foreground: #4c1d95;
+  --destructive: #d23b52;
+  --border: #e6e8f0;
+  --input: #d9dce8;
+  --ring: #7c3aed;
+  --chart-1: #7c3aed;
+  --chart-2: #0e9f6e;
+  --chart-3: #c2790b;
+  --chart-4: #d23b52;
+  --chart-5: #646b80;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #131629;
+  --sidebar-primary: #7c3aed;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f2fe;
+  --sidebar-accent-foreground: #131629;
+  --sidebar-border: #ecedf3;
+  --sidebar-ring: #7c3aed;
+  --surface: #ffffff;
+  --surface-2: #f6f7fb;
+  --success: #0e9f6e;
+  --warning: #b9770e;
+  --danger: #d23b52;
+  --shadow-color: 258 60% 45%;
+}
+
+.dark {
+  --background: #0d0f1c;
+  --foreground: #f2f4fb;
+  --card: #141730;
+  --card-foreground: #f2f4fb;
+  --popover: #191d3a;
+  --popover-foreground: #f2f4fb;
+  --primary: #a686fa;
+  --primary-foreground: #17112d;
+  --secondary: #1c2040;
+  --secondary-foreground: #f2f4fb;
+  --muted: #1c2040;
+  --muted-foreground: #9aa2bc;
+  --accent: #241f45;
+  --accent-foreground: #e5dbff;
+  --destructive: #f0718a;
+  --border: rgba(154, 162, 188, 0.16);
+  --input: rgba(154, 162, 188, 0.2);
+  --ring: #a686fa;
+  --chart-1: #a686fa;
+  --chart-2: #34d399;
+  --chart-3: #fbbf24;
+  --chart-4: #f0718a;
+  --chart-5: #9aa2bc;
+  --sidebar: #10122a;
+  --sidebar-foreground: #f2f4fb;
+  --sidebar-primary: #a686fa;
+  --sidebar-primary-foreground: #17112d;
+  --sidebar-accent: #1c2040;
+  --sidebar-accent-foreground: #f2f4fb;
+  --sidebar-border: rgba(154, 162, 188, 0.14);
+  --sidebar-ring: #a686fa;
+  --surface: #141730;
+  --surface-2: #191d3a;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f0718a;
+  --shadow-color: 258 60% 3%;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer utilities {
+  /* Signature soft elevation used by primary cards and panels */
+  .rb-shadow {
+    box-shadow:
+      0 1px 2px hsl(var(--shadow-color) / 0.05),
+      0 2px 8px hsl(var(--shadow-color) / 0.05);
+  }
+  .rb-shadow-md {
+    box-shadow:
+      0 2px 4px hsl(var(--shadow-color) / 0.06),
+      0 8px 24px hsl(var(--shadow-color) / 0.09);
+  }
+}
+
+/* Custom scrollbar — subtle, theme-aware */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+}
+
+/* Evidence highlight inside ticket text */
+.evidence-mark {
+  background: color-mix(in srgb, var(--chart-2) 22%, transparent);
+  border-bottom: 2px solid color-mix(in srgb, var(--chart-2) 60%, transparent);
+  border-radius: 3px;
+  padding: 0 1px;
+}

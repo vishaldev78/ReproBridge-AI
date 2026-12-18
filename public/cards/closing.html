@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FixMate — Closing Card</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: #05080a;
+    background-image:
+      radial-gradient(ellipse 90% 70% at 50% 50%, rgba(34,211,238,0.12), transparent 65%),
+      radial-gradient(ellipse 60% 40% at 50% 115%, rgba(34,211,238,0.10), transparent 60%);
+    font-family: 'Carlito', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+    color: #f1f5f5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .visor {
+    position: absolute; inset: 60px 140px;
+    border: 1px solid rgba(34,211,238,0.25); border-radius: 48px;
+    box-shadow: inset 0 0 140px rgba(34,211,238,0.07);
+    pointer-events: none;
+  }
+  .corner { position: absolute; width: 34px; height: 34px; border-color: rgba(34,211,238,0.7); border-style: solid; }
+  .corner.tl { top: 80px; left: 165px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 80px; right: 165px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 80px; left: 165px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 80px; right: 165px; border-width: 0 2px 2px 0; }
+  .brand {
+    font-size: 40px; letter-spacing: 0.42em; text-transform: uppercase;
+    color: #67e8f9; margin-bottom: 40px; font-weight: bold;
+  }
+  h1 {
+    font-size: 110px; font-weight: bold; line-height: 1.12; text-align: center;
+    color: #ffffff; letter-spacing: 0.02em;
+    text-shadow: 0 0 60px rgba(34,211,238,0.30);
+  }
+  h1 .accent { color: #22d3ee; }
+  .sub {
+    margin-top: 42px; font-size: 27px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: #cbd5d8;
+  }
+  .chips { display: flex; gap: 18px; margin-top: 54px; }
+  .chip {
+    border: 1px solid rgba(34,211,238,0.45); border-radius: 999px;
+    padding: 12px 30px; font-size: 19px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: #a5f3fc; background: rgba(34,211,238,0.06); font-weight: bold;
+  }
+  .footer {
+    position: absolute; bottom: 56px; font-size: 17px; letter-spacing: 0.3em;
+    text-transform: uppercase; color: #47565c;
+  }
+</style>
+</head>
+<body>
+  <div class="visor"></div>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div class="brand">FixMate</div>
+  <h1>Snap. Inspect.<br><span class="accent">Ride Safe.</span></h1>
+  <div class="sub">Built for the Snap AR · Lens Studio Hackathon</div>
+  <div class="chips">
+    <div class="chip">v1.3 Prototype</div>
+    <div class="chip">Try the Demo</div>
+  </div>
+  <div class="footer">Thank you for watching · FixMate Team</div>
+</body>
+</html>

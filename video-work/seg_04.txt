@@ -1,0 +1,1 @@
+Choose the demo scene, and a bicycle appears before you. Every important part is marked with a floating label. Brakes. Chain. Tyres. Like an old mechanic standing beside you, pointing at exactly what matters.

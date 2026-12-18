@@ -1,0 +1,1 @@
+Tap any label, and FixMate explains what that part does, what usually goes wrong with it, and how to look it over properly. Step by step. Nothing rushed, nothing skipped.

@@ -1,0 +1,644 @@
+     1→"use client";
+     2→
+     3→// ═══════════════════════════════════════════════════════════════
+     4→// REPROBRIDGE AI — Ticket Intelligence
+     5→// Evidence-backed analysis of a single support case: facts vs
+     6→// hypotheses separated, redaction-aware, duplicate signals with
+     7→// human confirmation. Every claim stays anchored to evidence.
+     8→// ═══════════════════════════════════════════════════════════════
+     9→
+    10→import { useCallback, useEffect, useState, type ReactNode } from "react";
+    11→import { AlertTriangle, ChevronDown, Copy, FileText, FlaskConical, Inbox, Loader2, Network, Quote, ShieldCheck, Sparkles } from "lucide-react";
+    12→import { toast } from "sonner";
+    13→import { format } from "date-fns";
+    14→import { api, ApiError } from "@/lib/reprobridge/client/api-client";
+    15→import type { AnalysisDTO, CaseDTO, CaseDetailDTO, DuplicateCandidateDTO, EvidenceRefDTO, ExtractedFact, Hypothesis, KitDTO, RelatedWorkResultDTO } from "@/lib/reprobridge/types";
+    16→import { PageHeader, CaseStatusBadge, DataSourceBadge, SeverityBadge, EvidenceChip, InfoRow, ScoreBar, EmptyHint } from "../widgets";
+    17→import { StatePanel, SkeletonList } from "../state-panel";
+    18→import type { ViewProps } from "../use-hash-route";
+    19→import { Badge } from "@/components/ui/badge";
+    20→import { Button } from "@/components/ui/button";
+    21→import { Card, CardContent } from "@/components/ui/card";
+    22→import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+    23→import { ScrollArea } from "@/components/ui/scroll-area";
+    24→import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+    25→import { cn } from "@/lib/utils";
+    26→
+    27→type CaseListResponse = { items: CaseDTO[]; total: number; page: number; pageSize: number };
+    28→type AnalyzeResponse = { analysis: AnalysisDTO & { evidence: EvidenceRefDTO[] }; redactionFindings: { type: string; count: number }[] };
+    29→type DuplicatesResponse = { candidates: DuplicateCandidateDTO[] };
+    30→
+    31→const ENV_KEYS: { key: string; label: string }[] = [
+    32→  { key: "browser", label: "Browser" },
+    33→  { key: "os", label: "OS" },
+    34→  { key: "version", label: "Version" },
+    35→  { key: "other", label: "Other" },
+    36→];
+    37→
+    38→export function IntelligenceView({ navigate, caseId }: ViewProps & { caseId?: string }) {
+    39→  if (!caseId) return <CasePicker navigate={navigate} />;
+    40→  return <CaseIntelligence navigate={navigate} caseId={caseId} />;
+    41→}
+    42→
+    43→// ── Case picker (no caseId in route) ────────────────────────────
+    44→
+    45→function CasePicker({ navigate }: ViewProps) {
+    46→  const [items, setItems] = useState<CaseDTO[]>([]);
+    47→  const [loading, setLoading] = useState(true);
+    48→  const [error, setError] = useState<ApiError | null>(null);
+    49→  const [reload, setReload] = useState(0);
+    50→
+    51→  const load = useCallback(async () => {
+    52→    setLoading(true);
+    53→    try {
+    54→      const res = await api<CaseListResponse>("/api/cases?pageSize=8");
+    55→      setItems(res.items);
+    56→      setError(null);
+    57→    } catch (err) {
+    58→      setError(err instanceof ApiError ? err : new ApiError("INTERNAL", "Unexpected error while loading cases."));
+    59→    } finally { setLoading(false); }
+    60→  }, []);
+    61→
+    62→  useEffect(() => { void load(); }, [load, reload]);
+    63→
+    64→  return (
+    65→    <div className="space-y-6">
+    66→      <PageHeader
+    67→        title="Ticket Intelligence"
+    68→        description="Structured, evidence-backed extraction from support tickets. Pick a case to inspect its analysis."
+    69→      />
+    70→      <Card className="border-border/70">
+    71→        <CardContent className="space-y-4 p-6">
+    72→          <p className="text-sm font-semibold">Pick a case to inspect</p>
+    73→          {error ? (
+    74→            <StatePanel
+    75→              state="error"
+    76→              title="Could not load cases"
+    77→              description={error.message}
+    78→              action={error.retryable ? { label: "Retry", onClick: () => setReload((r) => r + 1) } : undefined}
+    79→            />
+    80→          ) : loading ? (
+    81→            <SkeletonList rows={4} />
+    82→          ) : items.length === 0 ? (
+    83→            <EmptyHint>No cases yet — create one from the Support Inbox.</EmptyHint>
+    84→          ) : (
+    85→            <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
+    86→              {items.map((c) => (
+    87→                <button
+    88→                  key={c.id} type="button" onClick={() => navigate(`/intelligence/${c.id}`)}
+    89→                  className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60"
+    90→                >
+    91→                  <span className="flex min-w-0 items-center gap-3">
+    92→                    <span className="shrink-0 font-mono text-sm font-semibold">{c.key}</span>
+    93→                    <span className="truncate text-sm">{c.title}</span>
+    94→                  </span>
+    95→                  <CaseStatusBadge status={c.status} />
+    96→                </button>
+    97→              ))}
+    98→            </div>
+    99→          )}
+   100→          <Button variant="outline" onClick={() => navigate("/inbox")}>
+   101→            <Inbox aria-hidden /> Open Support Inbox
+   102→          </Button>
+   103→        </CardContent>
+   104→      </Card>
+   105→    </div>
+   106→  );
+   107→}
+   108→
+   109→// ── Single-case intelligence ────────────────────────────────────
+   110→
+   111→function CaseIntelligence({ navigate, caseId }: ViewProps & { caseId: string }) {
+   112→  const [detail, setDetail] = useState<CaseDetailDTO | null>(null);
+   113→  const [loading, setLoading] = useState(true);
+   114→  const [error, setError] = useState<ApiError | null>(null);
+   115→  const [reload, setReload] = useState(0);
+   116→  const [analyzing, setAnalyzing] = useState(false);
+   117→  const [drafting, setDrafting] = useState(false);
+   118→  const [scanning, setScanning] = useState(false);
+   119→  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+   120→  const [candidates, setCandidates] = useState<DuplicateCandidateDTO[]>([]);
+   121→
+   122→  const load = useCallback(async () => {
+   123→    setLoading(true);
+   124→    try {
+   125→      const d = await api<CaseDetailDTO>(`/api/cases/${caseId}`);
+   126→      setDetail(d);
+   127→      setCandidates(d.duplicates);
+   128→      setError(null);
+   129→    } catch (err) {
+   130→      setError(err instanceof ApiError ? err : new ApiError("INTERNAL", "Unexpected error while loading the case."));
+   131→    } finally { setLoading(false); }
+   132→  }, [caseId]);
+   133→
+   134→  // Reset stale state when navigating between cases.
+   135→  useEffect(() => { setDetail(null); setError(null); setCandidates([]); }, [caseId]);
+   136→  useEffect(() => { void load(); }, [load, reload]);
+   137→
+   138→  const refresh = useCallback(() => setReload((r) => r + 1), []);
+   139→  const analysis = detail?.analysis ?? null;
+   140→
+   141→  async function runAnalysis() {
+   142→    setAnalyzing(true);
+   143→    try {
+   144→      const res = await api<AnalyzeResponse>(`/api/cases/${caseId}/analyze`, { json: {} });
+   145→      if (res.analysis.status === "PARTIAL") toast.warning("Analysis complete with gaps — see missing fields");
+   146→      else if (res.analysis.status === "FAILED") toast.error("Analysis failed — see the banner below");
+   147→      else toast.success("Analysis complete");
+   148→      refresh();
+   149→    } catch (err) {
+   150→      toast.error(err instanceof ApiError ? err.message : "Analysis failed.");
+   151→    } finally { setAnalyzing(false); }
+   152→  }
+   153→
+   154→  async function draftKit() {
+   155→    if (!analysis || analysis.status === "FAILED") return;
+   156→    setDrafting(true);
+   157→    try {
+   158→      const kit = await api<KitDTO>(`/api/cases/${caseId}/kits`, { json: {} });
+   159→      toast.success("Kit draft created — review every step's evidence");
+   160→      navigate(`/kits/${kit.id}`);
+   161→    } catch (err) {
+   162→      toast.error(err instanceof ApiError ? err.message : "Could not draft a reproduction kit.");
+   163→    } finally { setDrafting(false); }
+   164→  }
+   165→
+   166→  async function scanDuplicates() {
+   167→    setScanning(true);
+   168→    try {
+   169→      const res = await api<DuplicatesResponse>(`/api/cases/${caseId}/duplicates`, { json: {} });
+   170→      setCandidates(res.candidates);
+   171→      if (res.candidates.length === 0) toast.info("Scan finished — no similar cases above threshold");
+   172→    } catch (err) {
+   173→      toast.error(err instanceof ApiError ? err.message : "Duplicate scan failed.");
+   174→    } finally { setScanning(false); }
+   175→  }
+   176→
+   177→  async function confirmDuplicate(candidateId: string) {
+   178→    setConfirmingId(candidateId);
+   179→    try {
+   180→      await api<DuplicateCandidateDTO>(`/api/duplicates/${candidateId}/confirm`, { json: { confirmed: true } });
+   181→      toast.success("Marked as duplicate — case closed as duplicate");
+   182→      refresh();
+   183→    } catch (err) {
+   184→      toast.error(err instanceof ApiError ? err.message : "Could not confirm the duplicate.");
+   185→    } finally { setConfirmingId(null); }
+   186→  }
+   187→
+   188→  if (loading && !detail) {
+   189→    return (
+   190→      <div className="space-y-6">
+   191→        <PageHeader title="Ticket Intelligence" description="Loading the case…" />
+   192→        <SkeletonList rows={6} />
+   193→      </div>
+   194→    );
+   195→  }
+   196→
+   197→  if (error && !detail) {
+   198→    return error.code === "NOT_FOUND" ? (
+   199→      <StatePanel
+   200→        state="error"
+   201→        title="Case not found"
+   202→        description="This case does not exist or was deleted."
+   203→        action={{ label: "Back to Support Inbox", onClick: () => navigate("/inbox") }}
+   204→      />
+   205→    ) : (
+   206→      <StatePanel
+   207→        state="error"
+   208→        title="Could not load the case"
+   209→        description={error.message}
+   210→        action={error.retryable ? { label: "Retry", onClick: refresh } : undefined}
+   211→      />
+   212→    );
+   213→  }
+   214→
+   215→  if (!detail) return null;
+   216→
+   217→  const canDraft = analysis !== null && analysis.status !== "FAILED";
+   218→
+   219→  return (
+   220→    <TooltipProvider delayDuration={150}>
+   221→      <div className="space-y-6">
+   222→        {/* 1. Header */}
+   223→        <Card className="border-border/70">
+   224→          <CardContent className="space-y-4 p-6">
+   225→            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+   226→              <div className="min-w-0 space-y-2">
+   227→                <p className="font-mono text-sm font-semibold text-muted-foreground">{detail.key}</p>
+   228→                <h1 className="text-lg font-semibold leading-snug md:text-xl">{detail.title}</h1>
+   229→                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+   230→                  <CaseStatusBadge status={detail.status} />
+   231→                  <SeverityBadge severity={detail.severity} />
+   232→                  <DataSourceBadge dataSource={detail.dataSource} />
+   233→                  <span>{detail.customer || "Unknown customer"}</span>
+   234→                  <span aria-hidden>·</span>
+   235→                  <span>{[detail.product, detail.productVersion].filter(Boolean).join(" ") || "No product info"}</span>
+   236→                  <span aria-hidden>·</span>
+   237→                  <span>created {format(new Date(detail.createdAt), "MMM d, yyyy HH:mm")}</span>
+   238→                </div>
+   239→              </div>
+   240→              <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+   241→                <Button onClick={() => void runAnalysis()} disabled={analyzing}>
+   242→                  {analyzing ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+   243→                  {analyzing ? "Analyzing… (real LLM call)" : analysis ? "Re-run analysis" : "Run AI analysis"}
+   244→                </Button>
+   245→                <Button variant="outline" onClick={() => void draftKit()} disabled={!canDraft || drafting}>
+   246→                  {drafting ? <Loader2 className="animate-spin" aria-hidden /> : <FlaskConical aria-hidden />}
+   247→                  Draft reproduction kit
+   248→                </Button>
+   249→              </div>
+   250→            </div>
+   251→          </CardContent>
+   252→        </Card>
+   253→
+   254→        {/* 2. Analysis status banner */}
+   255→        {analysis?.status === "FAILED" ? (
+   256→          <StatePanel
+   257→            state="error"
+   258→            title="Analysis failed"
+   259→            description="The last analysis attempt did not produce a usable result. Nothing below is evidence-backed until a run succeeds."
+   260→            details={
+   261→              <p className="font-mono text-xs">
+   262→                last attempt: llm latency {analysis.llmMeta.latencyMs}ms · retried: {analysis.llmMeta.retried ? "yes" : "no"}
+   263→              </p>
+   264→            }
+   265→            action={{ label: "Retry analysis", onClick: () => void runAnalysis(), disabled: analyzing }}
+   266→          />
+   267→        ) : null}
+   268→        {analysis?.status === "PARTIAL" ? (
+   269→          <StatePanel
+   270→            state="partial"
+   271→            compact
+   272→            title="Partial analysis — honest gaps"
+   273→            description="The AI could not determine everything from the ticket. Missing fields:"
+   274→            details={
+   275→              <div className="flex flex-wrap justify-center gap-1.5">
+   276→                {analysis.missingFields.map((f) => <Badge key={f} variant="outline">{f}</Badge>)}
+   277→              </div>
+   278→            }
+   279→          />
+   280→        ) : null}
+   281→
+   282→        {/* 3. Redaction */}
+   283→        <RedactionCard detail={detail} />
+   284→
+   285→        {/* 4. Facts */}
+   286→        <section className="space-y-3">
+   287→          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Facts — extracted with evidence</h2>
+   288→          {analysis ? (
+   289→            analysis.facts.length === 0 ? (
+   290→              <Card className="border-border/70">
+   291→                <CardContent className="p-4"><EmptyHint>No facts were extracted from this ticket.</EmptyHint></CardContent>
+   292→              </Card>
+   293→            ) : (
+   294→              <div className="grid gap-4 md:grid-cols-2">
+   295→                {analysis.facts.map((fact, i) => (
+   296→                  <FactCard key={`${fact.field}-${i}`} fact={fact} evidence={analysis.evidence} />
+   297→                ))}
+   298→              </div>
+   299→            )
+   300→          ) : (
+   301→            <Card className="border-border/70">
+   302→              <CardContent className="p-4"><EmptyHint>No analysis yet — run AI analysis to extract evidence-backed facts.</EmptyHint></CardContent>
+   303→            </Card>
+   304→          )}
+   305→        </section>
+   306→
+   307→        {/* 5. Hypotheses */}
+   308→        <HypothesesCard hypotheses={analysis?.hypotheses ?? []} hasAnalysis={analysis !== null} />
+   309→
+   310→        {/* 6. Error signatures + environment */}
+   311→        <div className="grid gap-4 md:grid-cols-2">
+   312→          <Card className="border-border/70">
+   313→            <CardContent className="space-y-3 p-4">
+   314→              <h2 className="text-sm font-semibold">Error signatures</h2>
+   315→              {analysis && analysis.errorSignatures.length > 0 ? (
+   316→                <div className="flex flex-wrap gap-1.5">
+   317→                  {analysis.errorSignatures.map((sig) => <Badge key={sig} variant="outline" className="font-mono text-xs">{sig}</Badge>)}
+   318→                </div>
+   319→              ) : (
+   320→                <EmptyHint>{analysis ? "No error signatures detected." : "Available after analysis."}</EmptyHint>
+   321→              )}
+   322→            </CardContent>
+   323→          </Card>
+   324→          <Card className="border-border/70">
+   325→            <CardContent className="space-y-1 p-4">
+   326→              <h2 className="text-sm font-semibold">Environment</h2>
+   327→              {ENV_KEYS.map(({ key, label }) => {
+   328→                const v = analysis?.environment?.[key] ?? "";
+   329→                return <InfoRow key={key} label={label} value={v ? v : <span className="font-normal italic text-muted-foreground">unknown</span>} />;
+   330→              })}
+   331→            </CardContent>
+   332→          </Card>
+   333→        </div>
+   334→
+   335→        {/* 7. Duplicate intelligence */}
+   336→        <Card className="border-border/70">
+   337→          <CardContent className="space-y-4 p-4">
+   338→            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+   339→              <div className="space-y-1">
+   340→                <div className="flex items-center gap-2">
+   341→                  <Copy className="h-4 w-4 text-muted-foreground" aria-hidden />
+   342→                  <h2 className="text-sm font-semibold">Duplicate intelligence</h2>
+   343→                </div>
+   344→                <p className="max-w-2xl text-xs text-muted-foreground">
+   345→                  Scores are deterministic ranking signals (token overlap, error signature, environment,
+   346→                  version distance, component) — never proof. A human confirms.
+   347→                </p>
+   348→              </div>
+   349→              <Button variant="outline" size="sm" onClick={() => void scanDuplicates()} disabled={scanning}>
+   350→                {scanning ? <Loader2 className="animate-spin" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+   351→                {scanning ? "Scanning…" : "Scan for similar bugs"}
+   352→              </Button>
+   353→            </div>
+   354→            {candidates.length === 0 ? (
+   355→              <EmptyHint>No similar cases above threshold.</EmptyHint>
+   356→            ) : (
+   357→              <ul className="space-y-3">
+   358→                {candidates.map((c) => (
+   359→                  <li key={c.id} className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
+   360→                    <div className="flex flex-wrap items-center justify-between gap-2">
+   361→                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+   362→                        <span className="font-mono text-sm font-semibold">{c.similarCaseKey}</span>
+   363→                        <span className="truncate text-sm text-muted-foreground">{c.similarCaseTitle}</span>
+   364→                        <CaseStatusBadge status={c.similarCaseStatus} />
+   365→                      </div>
+   366→                      <div className="flex items-center gap-2">
+   367→                        <ScoreBar value={c.score} />
+   368→                        {c.confirmed ? (
+   369→                          <Badge variant="outline" className="border-success/40 text-success">Confirmed</Badge>
+   370→                        ) : (
+   371→                          <Button size="sm" variant="outline" onClick={() => void confirmDuplicate(c.id)} disabled={confirmingId !== null}>
+   372→                            {confirmingId === c.id ? <Loader2 className="animate-spin" aria-hidden /> : null}
+   373→                            Confirm duplicate
+   374→                          </Button>
+   375→                        )}
+   376→                      </div>
+   377→                    </div>
+   378→                    <div className="grid max-w-md grid-cols-5 gap-2 font-mono text-[10px] text-muted-foreground">
+   379→                      {([
+   380→                        ["tok", c.signals.tokenJaccard],
+   381→                        ["err", c.signals.errorSignature],
+   382→                        ["env", c.signals.envOverlap],
+   383→                        ["ver", c.signals.versionDistance],
+   384→                        ["comp", c.signals.componentMatch],
+   385→                      ] as const).map(([label, v]) => (
+   386→                        <div key={label}>
+   387→                          <div>{label}</div>
+   388→                          <div className="tabular-nums">{v.toFixed(2)}</div>
+   389→                        </div>
+   390→                      ))}
+   391→                    </div>
+   392→                  </li>
+   393→                ))}
+   394→              </ul>
+   395→            )}
+   396→          </CardContent>
+   397→        </Card>
+   398→
+   399→        {/* 7b. Related work — Teamwork Graph (bonus, schema-gated) */}
+   400→        <RelatedWorkCard caseKey={detail.key} product={detail.product || ""} />
+   401→
+   402→        {/* 8. Evidence panel */}
+   403→        <Card className="border-border/70">
+   404→          <CardContent className="space-y-3 p-4">
+   405→            <div className="flex items-center gap-2">
+   406→              <Quote className="h-4 w-4 text-muted-foreground" aria-hidden />
+   407→              <h2 className="text-sm font-semibold">Evidence panel</h2>
+   408→              <Badge variant="outline" className="text-xs tabular-nums">{analysis?.evidence.length ?? 0}</Badge>
+   409→            </div>
+   410→            {!analysis ? (
+   411→              <EmptyHint>No analysis yet — evidence appears after the first AI run.</EmptyHint>
+   412→            ) : analysis.evidence.length === 0 ? (
+   413→              <EmptyHint>No evidence recorded for this analysis.</EmptyHint>
+   414→            ) : (
+   415→              <div className="space-y-2">
+   416→                {analysis.evidence.map((ev) => (
+   417→                  <div key={ev.id} className="space-y-1">
+   418→                    <EvidenceChip id={ev.id} quote={ev.quote} />
+   419→                    <p className="font-mono text-[10px] text-muted-foreground">
+   420→                      {ev.charStart >= 0
+   421→                        ? `@${ev.charStart}–${ev.charEnd} · ${ev.sourceType}`
+   422→                        : <Badge variant="outline" className="text-[10px]">unanchored</Badge>}
+   423→                    </p>
+   424→                  </div>
+   425→                ))}
+   426→              </div>
+   427→            )}
+   428→          </CardContent>
+   429→        </Card>
+   430→      </div>
+   431→    </TooltipProvider>
+   432→  );
+   433→}
+   434→
+   435→// ── Related work via the Teamwork Graph (bonus, honest states) ──
+   436→
+   437→function RelatedWorkCard({ caseKey, product }: { caseKey: string; product: string }) {
+   438→  const [result, setResult] = useState<RelatedWorkResultDTO | null>(null);
+   439→  const [loading, setLoading] = useState(true);
+   440→
+   441→  const load = useCallback(async () => {
+   442→    setLoading(true);
+   443→    try {
+   444→      const params = new URLSearchParams({ caseKey, ...(product ? { product } : {}) });
+   445→      const res = await api<RelatedWorkResultDTO>(`/api/teamwork/related?${params.toString()}`);
+   446→      setResult(res);
+   447→    } catch {
+   448→      setResult({ ok: false, items: [], note: "Related-work request failed — enrichment stays off, nothing fabricated." });
+   449→    } finally {
+   450→      setLoading(false);
+   451→    }
+   452→  }, [caseKey, product]);
+   453→
+   454→  useEffect(() => {
+   455→    void load();
+   456→  }, [load]);
+   457→
+   458→  return (
+   459→    <Card className="border-border/70">
+   460→      <CardContent className="space-y-4 p-4">
+   461→        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+   462→          <div className="space-y-1">
+   463→            <div className="flex items-center gap-2">
+   464→              <Network className="h-4 w-4 text-muted-foreground" aria-hidden />
+   465→              <h2 className="text-sm font-semibold">Related work — Teamwork Graph</h2>
+   466→              <Badge variant="outline" className="text-[10px]">bonus</Badge>
+   467→            </div>
+   468→            <p className="max-w-2xl text-xs text-muted-foreground">
+   469→              Context from Atlassian&apos;s Teamwork Graph. Queries are built only from the
+   470→              live schema the endpoint itself reported (GraphQL introspection) — never guessed.
+   471→            </p>
+   472→          </div>
+   473→          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+   474→            {loading ? <Loader2 className="animate-spin" aria-hidden /> : <Network className="h-4 w-4" aria-hidden />}
+   475→            Refresh
+   476→          </Button>
+   477→        </div>
+   478→        {loading && !result ? (
+   479→          <SkeletonList rows={2} />
+   480→        ) : !result ? null : !result.ok ? (
+   481→          <EmptyHint>{result.note ?? "Teamwork Graph enrichment is not available — stays off, nothing fabricated."}</EmptyHint>
+   482→        ) : result.items.length === 0 ? (
+   483→          <EmptyHint>{result.note ?? "No related work items returned for this case."}</EmptyHint>
+   484→        ) : (
+   485→          <ul className="space-y-2">
+   486→            {result.items.map((item) => (
+   487→              <li key={`${item.type}:${item.key}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
+   488→                <span className="font-mono text-xs font-semibold">{item.key}</span>
+   489→                <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
+   490→                <Badge variant="outline" className="text-[10px]">{item.type}</Badge>
+   491→                {item.status ? <Badge variant="outline" className="text-[10px]">{item.status}</Badge> : null}
+   492→              </li>
+   493→            ))}
+   494→          </ul>
+   495→        )}
+   496→      </CardContent>
+   497→    </Card>
+   498→  );
+   499→}
+   500→
+   501→// ── Redaction card with evidence-highlighted ticket text ────────
+   502→
+   503→function RedactionCard({ detail }: { detail: CaseDetailDTO }) {
+   504→  const [open, setOpen] = useState(false);
+   505→  return (
+   506→    <Card className="border-border/70">
+   507→      <CardContent className="p-4">
+   508→        <Collapsible open={open} onOpenChange={setOpen}>
+   509→          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+   510→            <div className="flex items-center gap-2">
+   511→              <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
+   512→              <h2 className="text-sm font-semibold">PII / secret redaction</h2>
+   513→            </div>
+   514→            <CollapsibleTrigger asChild>
+   515→              <Button variant="outline" size="sm">
+   516→                <FileText className="h-4 w-4" aria-hidden />
+   517→                View redacted ticket
+   518→                <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+   519→              </Button>
+   520→            </CollapsibleTrigger>
+   521→          </div>
+   522→          <div className="mt-3 space-y-2">
+   523→            <InfoRow label="Items redacted" value={<span className="font-mono tabular-nums">{detail.redactionCount}</span>} />
+   524→            <p className="text-xs text-muted-foreground">
+   525→              Redaction runs before the AI sees anything. Verified evidence quotes below are anchored to
+   526→              the redacted text.
+   527→            </p>
+   528→          </div>
+   529→          <CollapsibleContent className="mt-3">
+   530→            {detail.analysis ? (
+   531→              <>
+   532→                <ScrollArea className="w-full rounded-md border border-border bg-muted/30 [&>[data-slot=scroll-area-viewport]]:max-h-72">
+   533→                  <div className="whitespace-pre-wrap p-3 font-mono text-xs">
+   534→                    {renderAnchoredText(detail.redactedText, detail.analysis.evidence)}
+   535→                  </div>
+   536→                </ScrollArea>
+   537→                <p className="mt-2 text-[10px] text-muted-foreground">
+   538→                  Highlighted ranges are evidence anchors; the small EV ids link highlights to the evidence panel.
+   539→                </p>
+   540→              </>
+   541→            ) : (
+   542→              <EmptyHint>Run the analysis to see evidence anchors on the redacted ticket.</EmptyHint>
+   543→            )}
+   544→          </CollapsibleContent>
+   545→        </Collapsible>
+   546→      </CardContent>
+   547→    </Card>
+   548→  );
+   549→}
+   550→
+   551→function renderAnchoredText(text: string, evidence: EvidenceRefDTO[]): ReactNode[] {
+   552→  const anchored = evidence
+   553→    .filter((ev) => ev.charStart >= 0 && ev.charEnd > ev.charStart && ev.charStart < text.length)
+   554→    .sort((a, b) => a.charStart - b.charStart);
+   555→  const nodes: ReactNode[] = [];
+   556→  let cursor = 0;
+   557→  for (const ev of anchored) {
+   558→    if (ev.charStart < cursor) continue; // skip overlapping anchors
+   559→    const end = Math.min(ev.charEnd, text.length);
+   560→    if (ev.charStart > cursor) nodes.push(<span key={`t-${cursor}`}>{text.slice(cursor, ev.charStart)}</span>);
+   561→    nodes.push(
+   562→      <mark key={ev.id} className="evidence-mark">
+   563→        <EvidenceAnchorMark id={ev.id} />
+   564→        {text.slice(ev.charStart, end)}
+   565→      </mark>
+   566→    );
+   567→    cursor = end;
+   568→  }
+   569→  if (cursor < text.length) nodes.push(<span key={`t-${cursor}`}>{text.slice(cursor)}</span>);
+   570→  return nodes;
+   571→}
+   572→
+   573→function EvidenceAnchorMark({ id }: { id: string }) {
+   574→  return (
+   575→    <Tooltip>
+   576→      <TooltipTrigger asChild>
+   577→        <sup className="mr-0.5 cursor-help font-mono text-[9px] font-semibold text-primary">{id}</sup>
+   578→      </TooltipTrigger>
+   579→      <TooltipContent className="font-mono text-[10px]">Evidence anchor {id}</TooltipContent>
+   580→    </Tooltip>
+   581→  );
+   582→}
+   583→
+   584→// ── Facts / hypotheses ──────────────────────────────────────────
+   585→
+   586→function FactCard({ fact, evidence }: { fact: ExtractedFact; evidence: EvidenceRefDTO[] }) {
+   587→  return (
+   588→    <Card className="border-border/70">
+   589→      <CardContent className="space-y-2 p-4">
+   590→        <Badge variant="outline" className="font-mono text-[10px] uppercase">{fact.field}</Badge>
+   591→        <p className="text-sm font-medium leading-snug">
+   592→          {fact.value || <span className="font-normal italic text-muted-foreground">empty</span>}
+   593→        </p>
+   594→        {fact.evidence.length === 0 ? (
+   595→          <p className="flex items-center gap-1.5 text-xs text-danger">
+   596→            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+   597→            no verbatim quote found
+   598→          </p>
+   599→        ) : (
+   600→          <div className="space-y-1.5">
+   601→            {fact.evidence.map((q, i) => {
+   602→              const evId = evidence.find((ev) => ev.quote === q.quote)?.id ?? "EV-?";
+   603→              return (
+   604→                <div key={`${evId}-${i}`} className="flex items-start gap-2">
+   605→                  <div className="min-w-0 flex-1">
+   606→                    <EvidenceChip id={evId} quote={q.quote} />
+   607→                  </div>
+   608→                  {q.verified ? <Badge variant="outline" className="mt-1 shrink-0 border-success/40 text-success">verbatim</Badge> : null}
+   609→                </div>
+   610→              );
+   611→            })}
+   612→          </div>
+   613→        )}
+   614→      </CardContent>
+   615→    </Card>
+   616→  );
+   617→}
+   618→
+   619→function HypothesesCard({ hypotheses, hasAnalysis }: { hypotheses: Hypothesis[]; hasAnalysis: boolean }) {
+   620→  return (
+   621→    <Card className="border-warning/50 bg-warning/5">
+   622→      <CardContent className="space-y-3 p-4">
+   623→        <div className="flex items-center gap-2">
+   624→          <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
+   625→          <h2 className="text-sm font-semibold">Hypotheses — NOT confirmed facts</h2>
+   626→        </div>
+   627→        {hypotheses.length === 0 ? (
+   628→          <EmptyHint>{hasAnalysis ? "No hypotheses recorded." : "Available after analysis."}</EmptyHint>
+   629→        ) : (
+   630→          <ul className="space-y-3">
+   631→            {hypotheses.map((h, i) => (
+   632→              <li key={`${h.claim}-${i}`} className="space-y-1 border-l-2 border-warning/40 pl-3">
+   633→                <p className="text-sm font-medium leading-snug">{h.claim}</p>
+   634→                <p className="text-xs text-muted-foreground">{h.reason}</p>
+   635→                <Badge variant="outline" className="text-xs">Need: {h.needsInfo}</Badge>
+   636→              </li>
+   637→            ))}
+   638→          </ul>
+   639→        )}
+   640→      </CardContent>
+   641→    </Card>
+   642→  );
+   643→}
+   644→

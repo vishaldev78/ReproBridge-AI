@@ -1,0 +1,1745 @@
+     1→     1→
+     2→     2→# NIGHTWATCH 2.0
+     3→     3→# PRODUCT REQUIREMENTS DOCUMENT (PRD) + TECHNICAL REQUIREMENTS DOCUMENT (TRD)
+     4→     4→
+     5→     5→**Project Name:** NightWatch  
+     6→     6→**Product:** AI-Powered Industrial Intelligence & Factory Operations Platform  
+     7→     7→**Tagline:** See the Risk. Predict the Failure. Protect the Operation.  
+     8→     8→**Hackathon:** Kiroween 2026  
+     9→     9→**Category:** Costume Contest  
+    10→    10→**Version:** 2.0  
+    11→    11→**Platform:** Responsive Web Application  
+    12→    12→**Development Timeline:** One-Day MVP  
+    13→    13→**Status:** Prototype Specification
+    14→    14→
+    15→    15→---
+    16→    16→
+    17→    17→# PART 1: PRODUCT REQUIREMENTS DOCUMENT (PRD)
+    18→    18→
+    19→    19→## 1. PRODUCT OVERVIEW
+    20→    20→
+    21→    21→### 1.1 Vision
+    22→    22→
+    23→    23→NightWatch is an industrial operations intelligence platform designed to help factories and manufacturing facilities monitor equipment health, identify operational risks, detect recurring incidents, manage maintenance activities, and generate intelligent shift handover reports.
+    24→    24→
+    25→    25→It transforms scattered operational records into structured and actionable industrial insights.
+    26→    26→
+    27→    27→### 1.2 Problem Statement
+    28→    28→
+    29→    29→Industrial facilities frequently face these problems:
+    30→    30→
+    31→    31→1. Equipment failures are recorded in disconnected spreadsheets and registers.
+    32→    32→2. Repeated machine failures are difficult to identify.
+    33→    33→3. Maintenance activities are often reactive.
+    34→    34→4. Supervisors lack centralized equipment visibility.
+    35→    35→5. Shift handovers lose important operational information.
+    36→    36→6. Maintenance teams struggle to prioritize critical issues.
+    37→    37→7. Historical operational data is rarely converted into useful insights.
+    38→    38→
+    39→    39→### 1.3 Proposed Solution
+    40→    40→
+    41→    41→NightWatch provides a unified industrial intelligence workspace containing:
+    42→    42→
+    43→    43→- Industrial command dashboard.
+    44→    44→- Equipment registry.
+    45→    45→- Equipment health scoring.
+    46→    46→- Incident management.
+    47→    47→- Explainable risk intelligence.
+    48→    48→- Recurring failure detection.
+    49→    49→- Preventive and corrective maintenance.
+    50→    50→- Shift handover intelligence.
+    51→    51→- Operational analytics.
+    52→    52→- Activity tracking.
+    53→    53→
+    54→    54→### 1.4 Product Objectives
+    55→    55→
+    56→    56→- Centralize equipment information.
+    57→    57→- Improve operational visibility.
+    58→    58→- Identify high-risk equipment.
+    59→    59→- Detect repeated incidents.
+    60→    60→- Improve maintenance prioritization.
+    61→    61→- Simplify shift handovers.
+    62→    62→- Generate useful operational insights.
+    63→    63→- Provide an intuitive industrial command-center experience.
+    64→    64→
+    65→    65→---
+    66→    66→
+    67→    67→## 2. TARGET AUDIENCE
+    68→    68→
+    69→    69→### Primary Users
+    70→    70→
+    71→    71→- Factory supervisors.
+    72→    72→- Maintenance engineers.
+    73→    73→- Industrial operators.
+    74→    74→- Plant managers.
+    75→    75→- Production managers.
+    76→    76→- Warehouse operations managers.
+    77→    77→
+    78→    78→### Secondary Users
+    79→    79→
+    80→    80→- Facility managers.
+    81→    81→- Manufacturing business owners.
+    82→    82→- Maintenance coordinators.
+    83→    83→- Industrial operations teams.
+    84→    84→
+    85→    85→---
+    86→    86→
+    87→    87→## 3. USER PERSONAS
+    88→    88→
+    89→    89→### Persona 1: Factory Supervisor
+    90→    90→
+    91→    91→Needs:
+    92→    92→- Monitor equipment health.
+    93→    93→- Identify critical incidents.
+    94→    94→- Track operational performance.
+    95→    95→- Review pending maintenance.
+    96→    96→
+    97→    97→### Persona 2: Maintenance Engineer
+    98→    98→
+    99→    99→Needs:
+   100→   100→- Identify equipment problems.
+   101→   101→- Manage repair tasks.
+   102→   102→- Track maintenance history.
+   103→   103→- Prioritize high-risk equipment.
+   104→   104→
+   105→   105→### Persona 3: Shift Manager
+   106→   106→
+   107→   107→Needs:
+   108→   108→- Review previous shift activities.
+   109→   109→- Understand unresolved problems.
+   110→   110→- Generate structured handover reports.
+   111→   111→- Communicate pending work.
+   112→   112→
+   113→   113→---
+   114→   114→
+   115→   115→## 4. PRODUCT SCOPE
+   116→   116→
+   117→   117→### MVP Features
+   118→   118→
+   119→   119→1. Industrial command dashboard.
+   120→   120→2. Equipment management.
+   121→   121→3. Equipment health intelligence.
+   122→   122→4. Incident management.
+   123→   123→5. Risk intelligence engine.
+   124→   124→6. Maintenance management.
+   125→   125→7. Recurring incident detection.
+   126→   126→8. Shift handover generator.
+   127→   127→9. Activity timeline.
+   128→   128→10. Operational analytics.
+   129→   129→11. Local data persistence.
+   130→   130→12. Demo data and JSON backup.
+   131→   131→
+   132→   132→### Future Features
+   133→   133→
+   134→   134→- IoT sensor integrations.
+   135→   135→- Live equipment telemetry.
+   136→   136→- Machine-learning failure prediction.
+   137→   137→- Multi-factory cloud infrastructure.
+   138→   138→- Multi-user authentication.
+   139→   139→- Role-based access control.
+   140→   140→- Email and SMS notifications.
+   141→   141→- Enterprise integrations.
+   142→   142→
+   143→   143→Do not implement future features during the one-day MVP.
+   144→   144→
+   145→   145→---
+   146→   146→
+   147→   147→# 5. FUNCTIONAL REQUIREMENTS
+   148→   148→
+   149→   149→## FR-01: INDUSTRIAL COMMAND DASHBOARD
+   150→   150→
+   151→   151→Create a centralized dashboard displaying:
+   152→   152→
+   153→   153→### Equipment Statistics
+   154→   154→
+   155→   155→- Total equipment.
+   156→   156→- Operational equipment.
+   157→   157→- Equipment requiring attention.
+   158→   158→- Critical equipment.
+   159→   159→- Equipment under maintenance.
+   160→   160→- Offline equipment.
+   161→   161→
+   162→   162→### Incident Statistics
+   163→   163→
+   164→   164→- Total incidents.
+   165→   165→- Open incidents.
+   166→   166→- Critical incidents.
+   167→   167→- Incidents under investigation.
+   168→   168→- Resolved incidents.
+   169→   169→
+   170→   170→### Maintenance Statistics
+   171→   171→
+   172→   172→- Total maintenance tasks.
+   173→   173→- Scheduled maintenance.
+   174→   174→- In-progress maintenance.
+   175→   175→- Completed maintenance.
+   176→   176→- Overdue maintenance.
+   177→   177→
+   178→   178→### Dashboard Visualizations
+   179→   179→
+   180→   180→1. Equipment health distribution.
+   181→   181→2. Incident severity distribution.
+   182→   182→3. Maintenance status distribution.
+   183→   183→4. Incident trends over time.
+   184→   184→5. Recent operational activities.
+   185→   185→
+   186→   186→### Dashboard Requirements
+   187→   187→
+   188→   188→- All values must come from stored application records.
+   189→   189→- Charts must update when records change.
+   190→   190→- Provide quick action buttons.
+   191→   191→- Display critical alerts prominently.
+   192→   192→- Support responsive layouts.
+   193→   193→
+   194→   194→## FR-02: EQUIPMENT MANAGEMENT
+   195→   195→
+   196→   196→Users must be able to register and manage factory equipment.
+   197→   197→
+   198→   198→### Equipment Fields
+   199→   199→
+   200→   200→- Equipment ID.
+   201→   201→- Equipment name.
+   202→   202→- Equipment category.
+   203→   203→- Manufacturer.
+   204→   204→- Model number.
+   205→   205→- Factory location.
+   206→   206→- Installation date.
+   207→   207→- Operational status.
+   208→   208→- Last maintenance date.
+   209→   209→- Next maintenance date.
+   210→   210→- Creation timestamp.
+   211→   211→- Last updated timestamp.
+   212→   212→
+   213→   213→### Equipment Categories
+   214→   214→
+   215→   215→- Electrical.
+   216→   216→- Mechanical.
+   217→   217→- Production.
+   218→   218→- Packaging.
+   219→   219→- Cooling.
+   220→   220→- Other.
+   221→   221→
+   222→   222→### Equipment Status
+   223→   223→
+   224→   224→- Running.
+   225→   225→- Warning.
+   226→   226→- Critical.
+   227→   227→- Under Maintenance.
+   228→   228→- Offline.
+   229→   229→
+   230→   230→### Features
+   231→   231→
+   232→   232→- Add equipment.
+   233→   233→- Edit equipment.
+   234→   234→- View equipment details.
+   235→   235→- Delete or archive equipment safely.
+   236→   236→- Search equipment.
+   237→   237→- Filter by category.
+   238→   238→- Filter by status.
+   239→   239→- View associated incidents.
+   240→   240→- View maintenance history.
+   241→   241→- View calculated health score.
+   242→   242→- View risk assessment.
+   243→   243→
+   244→   244→### Equipment Detail Screen
+   245→   245→
+   246→   246→Display:
+   247→   247→
+   248→   248→- Equipment information.
+   249→   249→- Health score.
+   250→   250→- Risk level.
+   251→   251→- Operational status.
+   252→   252→- Related incidents.
+   253→   253→- Maintenance history.
+   254→   254→- Health score explanation.
+   255→   255→- Recommended actions.
+   256→   256→
+   257→   257→## FR-03: EQUIPMENT HEALTH INTELLIGENCE
+   258→   258→
+   259→   259→Every machine must receive a calculated health score between 0 and 100.
+   260→   260→
+   261→   261→### Initial Health Score
+   262→   262→
+   263→   263→100 points.
+   264→   264→
+   265→   265→### Suggested Deductions
+   266→   266→
+   267→   267→| Condition | Deduction |
+   268→   268→|---|---:|
+   269→   269→| Open low incident | 5 |
+   270→   270→| Open medium incident | 10 |
+   271→   271→| Open high incident | 20 |
+   272→   272→| Open critical incident | 35 |
+   273→   273→| Overdue maintenance | 15 |
+   274→   274→| Repeated incident pattern | 10 |
+   275→   275→
+   276→   276→### Health Classification
+   277→   277→
+   278→   278→| Score | Classification |
+   279→   279→|---|---|
+   280→   280→| 85-100 | Healthy |
+   281→   281→| 70-84 | Attention |
+   282→   282→| 40-69 | At Risk |
+   283→   283→| 0-39 | Critical |
+   284→   284→
+   285→   285→### Requirements
+   286→   286→
+   287→   287→- Calculate scores from actual equipment records.
+   288→   288→- Recalculate when relevant incidents or maintenance records change.
+   289→   289→- Prevent duplicate deductions.
+   290→   290→- Clamp scores between 0 and 100.
+   291→   291→- Explain each deduction.
+   292→   292→- Do not allow manual health score editing.
+   293→   293→
+   294→   294→Health scores are heuristic operational indicators, not real sensor measurements.
+   295→   295→
+   296→   296→## FR-04: INCIDENT MANAGEMENT
+   297→   297→
+   298→   298→Users must be able to report and manage equipment incidents.
+   299→   299→
+   300→   300→### Incident Fields
+   301→   301→
+   302→   302→- Incident ID.
+   303→   303→- Equipment ID.
+   304→   304→- Incident title.
+   305→   305→- Incident description.
+   306→   306→- Incident category.
+   307→   307→- Severity.
+   308→   308→- Status.
+   309→   309→- Reported by.
+   310→   310→- Assigned operator.
+   311→   311→- Created date.
+   312→   312→- Updated date.
+   313→   313→- Resolution notes.
+   314→   314→- Resolved date.
+   315→   315→
+   316→   316→### Incident Categories
+   317→   317→
+   318→   318→- Electrical failure.
+   319→   319→- Mechanical failure.
+   320→   320→- Overheating.
+   321→   321→- Vibration.
+   322→   322→- Leakage.
+   323→   323→- Safety issue.
+   324→   324→- Production issue.
+   325→   325→- Other.
+   326→   326→
+   327→   327→### Severity
+   328→   328→
+   329→   329→- Low.
+   330→   330→- Medium.
+   331→   331→- High.
+   332→   332→- Critical.
+   333→   333→
+   334→   334→### Status
+   335→   335→
+   336→   336→- Open.
+   337→   337→- Investigating.
+   338→   338→- In Progress.
+   339→   339→- Resolved.
+   340→   340→
+   341→   341→### Features
+   342→   342→
+   343→   343→- Create incident.
+   344→   344→- Edit incident.
+   345→   345→- Assign operator.
+   346→   346→- Change severity.
+   347→   347→- Update status.
+   348→   348→- Resolve incident.
+   349→   349→- Add resolution notes.
+   350→   350→- Search incidents.
+   351→   351→- Filter by severity.
+   352→   352→- Filter by status.
+   353→   353→- View incident history.
+   354→   354→- View associated equipment.
+   355→   355→
+   356→   356→### Incident Workflow
+   357→   357→
+   358→   358→1. User creates an incident.
+   359→   359→2. User selects equipment.
+   360→   360→3. User describes the problem.
+   361→   361→4. User selects severity.
+   362→   362→5. User assigns an operator.
+   363→   363→6. Incident appears in the incident dashboard.
+   364→   364→7. Risk engine recalculates equipment risk.
+   365→   365→8. Equipment health score updates.
+   366→   366→9. Activity timeline records the event.
+   367→   367→
+   368→   368→## FR-05: RISK INTELLIGENCE ENGINE
+   369→   369→
+   370→   370→This is one of the primary differentiating features of NightWatch.
+   371→   371→
+   372→   372→The system must analyze operational records and generate explainable risk assessments.
+   373→   373→
+   374→   374→### Risk Inputs
+   375→   375→
+   376→   376→- Incident severity.
+   377→   377→- Number of unresolved incidents.
+   378→   378→- Overdue maintenance.
+   379→   379→- Recurring incidents.
+   380→   380→- Equipment operational status.
+   381→   381→
+   382→   382→### Example Input
+   383→   383→
+   384→   384→Equipment: Industrial Compressor A
+   385→   385→
+   386→   386→- Two unresolved incidents.
+   387→   387→- One high-severity incident.
+   388→   388→- Overdue maintenance.
+   389→   389→- Repeated mechanical issue.
+   390→   390→
+   391→   391→### Example Output
+   392→   392→
+   393→   393→Risk Level: HIGH
+   394→   394→
+   395→   395→Risk Score: 65/100
+   396→   396→
+   397→   397→Reasons:
+   398→   398→
+   399→   399→- Multiple unresolved incidents.
+   400→   400→- High-severity mechanical problem.
+   401→   401→- Overdue maintenance.
+   402→   402→- Repeated equipment issue.
+   403→   403→
+   404→   404→Recommendations:
+   405→   405→
+   406→   406→- Prioritize equipment inspection.
+   407→   407→- Review previous maintenance records.
+   408→   408→- Assign a maintenance technician.
+   409→   409→- Investigate the recurring mechanical issue.
+   410→   410→
+   411→   411→### Risk Categories
+   412→   412→
+   413→   413→- Low.
+   414→   414→- Medium.
+   415→   415→- High.
+   416→   416→- Critical.
+   417→   417→
+   418→   418→### Risk Requirements
+   419→   419→
+   420→   420→- Use deterministic business rules.
+   421→   421→- Explain why a risk level was assigned.
+   422→   422→- Generate recommendations from actual risk factors.
+   423→   423→- Recalculate after relevant data changes.
+   424→   424→- Never claim guaranteed machine failure.
+   425→   425→- Clearly distinguish risk assessment from failure prediction.
+   426→   426→
+   427→   427→## FR-06: MAINTENANCE MANAGEMENT
+   428→   428→
+   429→   429→Users must be able to schedule and track maintenance activities.
+   430→   430→
+   431→   431→### Maintenance Fields
+   432→   432→
+   433→   433→- Maintenance ID.
+   434→   434→- Equipment ID.
+   435→   435→- Maintenance title.
+   436→   436→- Description.
+   437→   437→- Maintenance type.
+   438→   438→- Priority.
+   439→   439→- Assigned technician.
+   440→   440→- Due date.
+   441→   441→- Status.
+   442→   442→- Completion date.
+   443→   443→- Maintenance notes.
+   444→   444→- Creation date.
+   445→   445→- Updated date.
+   446→   446→
+   447→   447→### Maintenance Types
+   448→   448→
+   449→   449→- Preventive.
+   450→   450→- Corrective.
+   451→   451→- Inspection.
+   452→   452→
+   453→   453→### Maintenance Priority
+   454→   454→
+   455→   455→- Low.
+   456→   456→- Medium.
+   457→   457→- High.
+   458→   458→- Critical.
+   459→   459→
+   460→   460→### Maintenance Status
+   461→   461→
+   462→   462→- Scheduled.
+   463→   463→- In Progress.
+   464→   464→- Completed.
+   465→   465→- Overdue.
+   466→   466→
+   467→   467→### Features
+   468→   468→
+   469→   469→- Create maintenance task.
+   470→   470→- Assign technician.
+   471→   471→- Schedule due date.
+   472→   472→- Update task status.
+   473→   473→- Complete maintenance.
+   474→   474→- Add completion notes.
+   475→   475→- View maintenance history.
+   476→   476→- Identify overdue maintenance.
+   477→   477→- Filter by priority.
+   478→   478→- Filter by status.
+   479→   479→- Filter by equipment.
+   480→   480→
+   481→   481→### Completion Workflow
+   482→   482→
+   483→   483→1. Technician opens maintenance task.
+   484→   484→2. Technician reviews equipment details.
+   485→   485→3. Technician updates task.
+   486→   486→4. Technician adds completion notes.
+   487→   487→5. Technician marks task completed.
+   488→   488→6. System records completion date.
+   489→   489→7. Equipment indicators are recalculated.
+   490→   490→8. Activity timeline records completion.
+   491→   491→
+   492→   492→## FR-07: RECURRING FAILURE DETECTION
+   493→   493→
+   494→   494→Identify repeated equipment incidents.
+   495→   495→
+   496→   496→### Detection Rules
+   497→   497→
+   498→   498→- Group incidents by equipment.
+   499→   499→- Group incidents by category.
+   500→   500→- Analyze a configurable time window.
+   501→   501→- Identify three or more matching incidents.
+   502→   502→- Generate recurring issue alerts.
+   503→   503→
+   504→   504→### Example
+   505→   505→
+   506→   506→Equipment: Packaging Machine 02.
+   507→   507→
+   508→   508→Category: Mechanical Failure.
+   509→   509→
+   510→   510→Occurrences: 3.
+   511→   511→
+   512→   512→Detection: Recurring issue identified.
+   513→   513→
+   514→   514→Recommendation:
+   515→   515→
+   516→   516→Review maintenance history and inspect the equipment for a repeated mechanical problem.
+   517→   517→
+   518→   518→### Requirements
+   519→   519→
+   520→   520→- Use actual incident records.
+   521→   521→- Show matching incident history.
+   522→   522→- Show the selected analysis window.
+   523→   523→- Avoid mixing unrelated incident categories.
+   524→   524→- Do not claim that a recurring issue proves a future failure.
+   525→   525→
+   526→   526→## FR-08: SHIFT HANDOVER INTELLIGENCE
+   527→   527→
+   528→   528→Generate structured shift handover reports.
+   529→   529→
+   530→   530→### Handover Fields
+   531→   531→
+   532→   532→- Outgoing supervisor.
+   533→   533→- Incoming supervisor.
+   534→   534→- Shift start time.
+   535→   535→- Shift end time.
+   536→   536→- Production notes.
+   537→   537→- Safety notes.
+   538→   538→- Additional observations.
+   539→   539→
+   540→   540→### Automatically Include
+   541→   541→
+   542→   542→- Critical incidents.
+   543→   543→- Unresolved incidents.
+   544→   544→- Equipment requiring attention.
+   545→   545→- Overdue maintenance.
+   546→   546→- Pending maintenance.
+   547→   547→- High-risk equipment.
+   548→   548→
+   549→   549→### Generated Report Sections
+   550→   550→
+   551→   551→1. Shift overview.
+   552→   552→2. Equipment status.
+   553→   553→3. Critical incidents.
+   554→   554→4. Unresolved incidents.
+   555→   555→5. Maintenance activities.
+   556→   556→6. Overdue work.
+   557→   557→7. Production notes.
+   558→   558→8. Safety observations.
+   559→   559→9. Incoming shift action items.
+   560→   560→
+   561→   561→### Features
+   562→   562→
+   563→   563→- Generate handover report.
+   564→   564→- Preview report.
+   565→   565→- Copy report.
+   566→   566→- Save handover.
+   567→   567→- View previous handovers.
+   568→   568→
+   569→   569→All report information must be derived from actual application records and user-provided notes.
+   570→   570→
+   571→   571→## FR-09: ACTIVITY TIMELINE
+   572→   572→
+   573→   573→Track important operational actions.
+   574→   574→
+   575→   575→Activity types:
+   576→   576→
+   577→   577→- Equipment registered.
+   578→   578→- Equipment updated.
+   579→   579→- Equipment status changed.
+   580→   580→- Incident created.
+   581→   581→- Incident updated.
+   582→   582→- Incident resolved.
+   583→   583→- Maintenance scheduled.
+   584→   584→- Maintenance completed.
+   585→   585→- Risk alert generated.
+   586→   586→- Handover generated.
+   587→   587→
+   588→   588→Requirements:
+   589→   589→
+   590→   590→- Display chronological records.
+   591→   591→- Include timestamps.
+   592→   592→- Include associated entity.
+   593→   593→- Provide activity filters.
+   594→   594→- Display latest activities on the dashboard.
+   595→   595→
+   596→   596→## FR-10: OPERATIONAL ANALYTICS
+   597→   597→
+   598→   598→Create an analytics section containing:
+   599→   599→
+   600→   600→### Equipment Analytics
+   601→   601→
+   602→   602→- Health distribution.
+   603→   603→- Equipment status distribution.
+   604→   604→- Equipment requiring attention.
+   605→   605→
+   606→   606→### Incident Analytics
+   607→   607→
+   608→   608→- Incidents by severity.
+   609→   609→- Incidents by category.
+   610→   610→- Incident trends.
+   611→   611→- Recurring issue categories.
+   612→   612→
+   613→   613→### Maintenance Analytics
+   614→   614→
+   615→   615→- Completion rate.
+   616→   616→- Overdue tasks.
+   617→   617→- Maintenance by equipment.
+   618→   618→- Preventive versus corrective maintenance.
+   619→   619→
+   620→   620→### Requirements
+   621→   621→
+   622→   622→- Use actual stored data.
+   623→   623→- Handle empty datasets.
+   624→   624→- Avoid fabricated statistics.
+   625→   625→- Update charts when records change.
+   626→   626→
+   627→   627→## FR-11: SEARCH AND FILTERS
+   628→   628→
+   629→   629→Provide search and filters across modules.
+   630→   630→
+   631→   631→### Equipment
+   632→   632→
+   633→   633→- Search by equipment name or ID.
+   634→   634→- Filter by category.
+   635→   635→- Filter by status.
+   636→   636→
+   637→   637→### Incidents
+   638→   638→
+   639→   639→- Search by title.
+   640→   640→- Filter by severity.
+   641→   641→- Filter by status.
+   642→   642→- Filter by category.
+   643→   643→- Filter by equipment.
+   644→   644→
+   645→   645→### Maintenance
+   646→   646→
+   647→   647→- Search by title.
+   648→   648→- Filter by priority.
+   649→   649→- Filter by status.
+   650→   650→- Filter by equipment.
+   651→   651→
+   652→   652→### Analytics
+   653→   653→
+   654→   654→- Filter by date range.
+   655→   655→
+   656→   656→## FR-12: DATA PERSISTENCE AND BACKUP
+   657→   657→
+   658→   658→Use browser localStorage for the one-day prototype.
+   659→   659→
+   660→   660→Requirements:
+   661→   661→
+   662→   662→- Save records automatically.
+   663→   663→- Restore records after refresh.
+   664→   664→- Validate imported records.
+   665→   665→- Handle malformed JSON.
+   666→   666→- Handle unavailable browser storage.
+   667→   667→- Provide JSON export.
+   668→   668→- Provide JSON import.
+   669→   669→- Prevent accidental overwriting of existing data.
+   670→   670→- Include a reset demo data action with confirmation.
+   671→   671→
+   672→   672→Clearly explain that data is stored in the current browser and is not synchronized between users.
+   673→   673→
+   674→   674→---
+   675→   675→
+   676→   676→# PART 2: TECHNICAL REQUIREMENTS DOCUMENT (TRD)
+   677→   677→
+   678→   678→## 6. TECHNOLOGY STACK
+   679→   679→
+   680→   680→| Layer | Technology |
+   681→   681→|---|---|
+   682→   682→| Framework | Next.js App Router |
+   683→   683→| Language | TypeScript |
+   684→   684→| Frontend | React |
+   685→   685→| Styling | Tailwind CSS |
+   686→   686→| UI Components | shadcn/ui |
+   687→   687→| Icons | Lucide React |
+   688→   688→| Charts | Recharts |
+   689→   689→| Validation | Zod |
+   690→   690→| Date Utilities | date-fns |
+   691→   691→| State Management | React Context |
+   692→   692→| Persistence | localStorage |
+   693→   693→| Testing | Vitest |
+   694→   694→| Component Testing | React Testing Library |
+   695→   695→| Deployment | Vercel |
+   696→   696→| AI Development | Kiro IDE |
+   697→   697→
+   698→   698→Use compatible stable package versions.
+   699→   699→
+   700→   700→## 7. SYSTEM ARCHITECTURE
+   701→   701→
+   702→   702→Architecture:
+   703→   703→
+   704→   704→Modular Next.js client-side application.
+   705→   705→
+   706→   706→Application layers:
+   707→   707→
+   708→   708→1. Presentation Layer.
+   709→   709→2. State Management Layer.
+   710→   710→3. Business Logic Layer.
+   711→   711→4. Validation Layer.
+   712→   712→5. Persistence Layer.
+   713→   713→
+   714→   714→Architecture flow:
+   715→   715→
+   716→   716→Dashboard and Modules
+   717→   717→        |
+   718→   718→        v
+   719→   719→Application Context
+   720→   720→        |
+   721→   721→        v
+   722→   722→Business Logic Engines
+   723→   723→        |
+   724→   724→        +---- Health Engine
+   725→   725→        |
+   726→   726→        +---- Risk Engine
+   727→   727→        |
+   728→   728→        +---- Recurrence Engine
+   729→   729→        |
+   730→   730→        +---- Maintenance Engine
+   731→   731→        |
+   732→   732→        +---- Handover Engine
+   733→   733→        |
+   734→   734→        +---- Analytics Engine
+   735→   735→        |
+   736→   736→        v
+   737→   737→Validation and Storage
+   738→   738→        |
+   739→   739→        v
+   740→   740→Browser localStorage
+   741→   741→
+   742→   742→### Architecture Principles
+   743→   743→
+   744→   744→- Separate UI from business logic.
+   745→   745→- Use reusable components.
+   746→   746→- Use strongly typed data models.
+   747→   747→- Centralize state updates.
+   748→   748→- Validate all input.
+   749→   749→- Keep calculations deterministic.
+   750→   750→- Derive dashboard statistics.
+   751→   751→- Avoid unnecessary dependencies.
+   752→   752→- Ensure maintainability.
+   753→   753→
+   754→   754→## 8. PROJECT DIRECTORY STRUCTURE
+   755→   755→
+   756→   756→nightwatch/
+   757→   757→|
+   758→   758→|-- .kiro/
+   759→   759→|   |-- specs/
+   760→   760→|   |   |-- nightwatch/
+   761→   761→|   |       |-- requirements.md
+   762→   762→|   |       |-- design.md
+   763→   763→|   |       |-- tasks.md
+   764→   764→|   |
+   765→   765→|   |-- steering/
+   766→   766→|   |   |-- product.md
+   767→   767→|   |   |-- tech.md
+   768→   768→|   |   |-- structure.md
+   769→   769→|   |
+   770→   770→|   |-- hooks/
+   771→   771→|
+   772→   772→|-- public/
+   773→   773→|   |-- logo.svg
+   774→   774→|   |-- favicon.ico
+   775→   775→|
+   776→   776→|-- src/
+   777→   777→|   |
+   778→   778→|   |-- app/
+   779→   779→|   |   |-- layout.tsx
+   780→   780→|   |   |-- page.tsx
+   781→   781→|   |   |-- equipment/
+   782→   782→|   |   |-- incidents/
+   783→   783→|   |   |-- intelligence/
+   784→   784→|   |   |-- maintenance/
+   785→   785→|   |   |-- handover/
+   786→   786→|   |   |-- analytics/
+   787→   787→|   |   |-- settings/
+   788→   788→|   |
+   789→   789→|   |-- components/
+   790→   790→|   |   |-- layout/
+   791→   791→|   |   |-- dashboard/
+   792→   792→|   |   |-- equipment/
+   793→   793→|   |   |-- incidents/
+   794→   794→|   |   |-- intelligence/
+   795→   795→|   |   |-- maintenance/
+   796→   796→|   |   |-- handover/
+   797→   797→|   |   |-- analytics/
+   798→   798→|   |   |-- ui/
+   799→   799→|   |
+   800→   800→|   |-- context/
+   801→   801→|   |   |-- AppContext.tsx
+   802→   802→|   |
+   803→   803→|   |-- hooks/
+   804→   804→|   |   |-- useEquipment.ts
+   805→   805→|   |   |-- useIncidents.ts
+   806→   806→|   |   |-- useMaintenance.ts
+   807→   807→|   |   |-- useActivity.ts
+   808→   808→|   |   |-- useLocalStorage.ts
+   809→   809→|   |
+   810→   810→|   |-- lib/
+   811→   811→|   |   |-- storage.ts
+   812→   812→|   |   |-- health-engine.ts
+   813→   813→|   |   |-- risk-engine.ts
+   814→   814→|   |   |-- recurrence-engine.ts
+   815→   815→|   |   |-- maintenance-engine.ts
+   816→   816→|   |   |-- handover-engine.ts
+   817→   817→|   |   |-- analytics.ts
+   818→   818→|   |   |-- validation.ts
+   819→   819→|   |   |-- demo-data.ts
+   820→   820→|   |   |-- utils.ts
+   821→   821→|   |
+   822→   822→|   |-- types/
+   823→   823→|   |   |-- index.ts
+   824→   824→|   |
+   825→   825→|   |-- tests/
+   826→   826→|       |-- health-engine.test.ts
+   827→   827→|       |-- risk-engine.test.ts
+   828→   828→|       |-- recurrence-engine.test.ts
+   829→   829→|       |-- maintenance-engine.test.ts
+   830→   830→|       |-- handover-engine.test.ts
+   831→   831→|
+   832→   832→|-- README.md
+   833→   833→|-- LICENSE
+   834→   834→|-- package.json
+   835→   835→|-- tsconfig.json
+   836→   836→
+   837→   837→## 9. DATA MODELS
+   838→   838→
+   839→   839→### 9.1 Equipment
+   840→   840→
+   841→   841→interface Equipment {
+   842→   842→  id: string;
+   843→   843→  name: string;
+   844→   844→  category: string;
+   845→   845→  manufacturer: string;
+   846→   846→  model: string;
+   847→   847→  location: string;
+   848→   848→  installationDate: string;
+   849→   849→  operationalStatus:
+   850→   850→    | "running"
+   851→   851→    | "warning"
+   852→   852→    | "critical"
+   853→   853→    | "maintenance"
+   854→   854→    | "offline";
+   855→   855→  lastMaintenanceDate: string | null;
+   856→   856→  nextMaintenanceDate: string | null;
+   857→   857→  createdAt: string;
+   858→   858→  updatedAt: string;
+   859→   859→}
+   860→   860→
+   861→   861→Health score and risk score must be calculated dynamically.
+   862→   862→
+   863→   863→### 9.2 Incident
+   864→   864→
+   865→   865→interface Incident {
+   866→   866→  id: string;
+   867→   867→  equipmentId: string;
+   868→   868→  title: string;
+   869→   869→  description: string;
+   870→   870→  category: string;
+   871→   871→  severity: "low" | "medium" | "high" | "critical";
+   872→   872→  status:
+   873→   873→    | "open"
+   874→   874→    | "investigating"
+   875→   875→    | "in_progress"
+   876→   876→    | "resolved";
+   877→   877→  reportedBy: string;
+   878→   878→  assignedTo: string;
+   879→   879→  resolutionNotes?: string;
+   880→   880→  createdAt: string;
+   881→   881→  updatedAt: string;
+   882→   882→  resolvedAt?: string;
+   883→   883→}
+   884→   884→
+   885→   885→### 9.3 Maintenance
+   886→   886→
+   887→   887→interface Maintenance {
+   888→   888→  id: string;
+   889→   889→  equipmentId: string;
+   890→   890→  title: string;
+   891→   891→  description: string;
+   892→   892→  type: "preventive" | "corrective" | "inspection";
+   893→   893→  priority: "low" | "medium" | "high" | "critical";
+   894→   894→  assignedTo: string;
+   895→   895→  dueDate: string;
+   896→   896→  status:
+   897→   897→    | "scheduled"
+   898→   898→    | "in_progress"
+   899→   899→    | "completed"
+   900→   900→    | "overdue";
+   901→   901→  completionDate?: string;
+   902→   902→  notes: string;
+   903→   903→  createdAt: string;
+   904→   904→  updatedAt: string;
+   905→   905→}
+   906→   906→
+   907→   907→### 9.4 Activity
+   908→   908→
+   909→   909→interface Activity {
+   910→   910→  id: string;
+   911→   911→  type: string;
+   912→   912→  entityType: string;
+   913→   913→  entityId: string;
+   914→   914→  message: string;
+   915→   915→  createdAt: string;
+   916→   916→}
+   917→   917→
+   918→   918→### 9.5 Handover
+   919→   919→
+   920→   920→interface Handover {
+   921→   921→  id: string;
+   922→   922→  outgoingSupervisor: string;
+   923→   923→  incomingSupervisor: string;
+   924→   924→  shiftStart: string;
+   925→   925→  shiftEnd: string;
+   926→   926→  productionNotes: string;
+   927→   927→  safetyNotes: string;
+   928→   928→  observations: string;
+   929→   929→  generatedSummary: string;
+   930→   930→  createdAt: string;
+   931→   931→}
+   932→   932→
+   933→   933→### 9.6 Risk Assessment
+   934→   934→
+   935→   935→interface RiskAssessment {
+   936→   936→  equipmentId: string;
+   937→   937→  riskLevel: "low" | "medium" | "high" | "critical";
+   938→   938→  riskScore: number;
+   939→   939→  reasons: string[];
+   940→   940→  recommendations: string[];
+   941→   941→  assessedAt: string;
+   942→   942→}
+   943→   943→
+   944→   944→Risk assessments must be generated from equipment and operational records.
+   945→   945→
+   946→   946→---
+   947→   947→
+   948→   948→## 10. BUSINESS LOGIC ENGINES
+   949→   949→
+   950→   950→### 10.1 HEALTH ENGINE
+   951→   951→
+   952→   952→File:
+   953→   953→
+   954→   954→src/lib/health-engine.ts
+   955→   955→
+   956→   956→Function:
+   957→   957→
+   958→   958→calculateEquipmentHealth(
+   959→   959→  equipment,
+   960→   960→  incidents,
+   961→   961→  maintenance
+   962→   962→)
+   963→   963→
+   964→   964→Requirements:
+   965→   965→
+   966→   966→- Start from 100.
+   967→   967→- Apply incident deductions.
+   968→   968→- Apply overdue maintenance deductions.
+   969→   969→- Apply recurring issue deduction.
+   970→   970→- Prevent duplicate deductions.
+   971→   971→- Clamp final score between 0 and 100.
+   972→   972→- Return score, classification and explanation.
+   973→   973→
+   974→   974→### 10.2 RISK ENGINE
+   975→   975→
+   976→   976→File:
+   977→   977→
+   978→   978→src/lib/risk-engine.ts
+   979→   979→
+   980→   980→Function:
+   981→   981→
+   982→   982→analyzeEquipmentRisk(
+   983→   983→  equipment,
+   984→   984→  incidents,
+   985→   985→  maintenance
+   986→   986→)
+   987→   987→
+   988→   988→Suggested scoring:
+   989→   989→
+   990→   990→| Risk Factor | Points |
+   991→   991→|---|---:|
+   992→   992→| Open low incident | 5 |
+   993→   993→| Open medium incident | 10 |
+   994→   994→| Open high incident | 20 |
+   995→   995→| Open critical incident | 35 |
+   996→   996→| Overdue maintenance | 15 |
+   997→   997→| Recurring issue | 10 |
+   998→   998→| Critical equipment status | 20 |
+   999→   999→
+  1000→  1000→Risk levels:
+  1001→  1001→
+  1002→  1002→- 0-19: Low.
+  1003→  1003→- 20-39: Medium.
+  1004→  1004→- 40-69: High.
+  1005→  1005→- 70-100: Critical.
+  1006→  1006→
+  1007→  1007→Requirements:
+  1008→  1008→
+  1009→  1009→- Cap score at 100.
+  1010→  1010→- Explain every contributing factor.
+  1011→  1011→- Return actionable recommendations.
+  1012→  1012→- Use deterministic rules.
+  1013→  1013→- Never claim guaranteed equipment failure.
+  1014→  1014→
+  1015→  1015→### 10.3 RECURRENCE ENGINE
+  1016→  1016→
+  1017→  1017→File:
+  1018→  1018→
+  1019→  1019→src/lib/recurrence-engine.ts
+  1020→  1020→
+  1021→  1021→Function:
+  1022→  1022→
+  1023→  1023→detectRecurringIncidents(
+  1024→  1024→  incidents,
+  1025→  1025→  equipmentId,
+  1026→  1026→  windowDays
+  1027→  1027→)
+  1028→  1028→
+  1029→  1029→Requirements:
+  1030→  1030→
+  1031→  1031→- Group by equipment.
+  1032→  1032→- Group by category.
+  1033→  1033→- Analyze selected date range.
+  1034→  1034→- Detect three or more matching incidents.
+  1035→  1035→- Return matching incident IDs.
+  1036→  1036→- Return explanation.
+  1037→  1037→- Exclude unrelated categories.
+  1038→  1038→
+  1039→  1039→### 10.4 MAINTENANCE ENGINE
+  1040→  1040→
+  1041→  1041→File:
+  1042→  1042→
+  1043→  1043→src/lib/maintenance-engine.ts
+  1044→  1044→
+  1045→  1045→Requirements:
+  1046→  1046→
+  1047→  1047→- Identify overdue maintenance.
+  1048→  1048→- Identify upcoming maintenance.
+  1049→  1049→- Track completed tasks.
+  1050→  1050→- Update completion dates.
+  1051→  1051→- Maintain equipment maintenance history.
+  1052→  1052→- Recalculate equipment indicators.
+  1053→  1053→
+  1054→  1054→### 10.5 HANDOVER ENGINE
+  1055→  1055→
+  1056→  1056→File:
+  1057→  1057→
+  1058→  1058→src/lib/handover-engine.ts
+  1059→  1059→
+  1060→  1060→Function:
+  1061→  1061→
+  1062→  1062→generateHandoverReport(
+  1063→  1063→  equipment,
+  1064→  1064→  incidents,
+  1065→  1065→  maintenance,
+  1066→  1066→  shiftDetails
+  1067→  1067→)
+  1068→  1068→
+  1069→  1069→Requirements:
+  1070→  1070→
+  1071→  1071→- Include unresolved incidents.
+  1072→  1072→- Include critical incidents.
+  1073→  1073→- Include high-risk equipment.
+  1074→  1074→- Include overdue maintenance.
+  1075→  1075→- Include pending tasks.
+  1076→  1076→- Include supervisor notes.
+  1077→  1077→- Generate readable output.
+  1078→  1078→- Never invent operational information.
+  1079→  1079→
+  1080→  1080→### 10.6 ANALYTICS ENGINE
+  1081→  1081→
+  1082→  1082→File:
+  1083→  1083→
+  1084→  1084→src/lib/analytics.ts
+  1085→  1085→
+  1086→  1086→Requirements:
+  1087→  1087→
+  1088→  1088→- Equipment health distribution.
+  1089→  1089→- Incident severity distribution.
+  1090→  1090→- Incident trends.
+  1091→  1091→- Maintenance completion statistics.
+  1092→  1092→- Recurring issue statistics.
+  1093→  1093→- Equipment requiring attention.
+  1094→  1094→- Date filtering.
+  1095→  1095→
+  1096→  1096→---
+  1097→  1097→
+  1098→  1098→## 11. STORAGE DESIGN
+  1099→  1099→
+  1100→  1100→Use versioned localStorage keys:
+  1101→  1101→
+  1102→  1102→nightwatch_v1_equipment
+  1103→  1103→
+  1104→  1104→nightwatch_v1_incidents
+  1105→  1105→
+  1106→  1106→nightwatch_v1_maintenance
+  1107→  1107→
+  1108→  1108→nightwatch_v1_activity
+  1109→  1109→
+  1110→  1110→nightwatch_v1_handovers
+  1111→  1111→
+  1112→  1112→nightwatch_v1_settings
+  1113→  1113→
+  1114→  1114→Requirements:
+  1115→  1115→
+  1116→  1116→- Centralized storage service.
+  1117→  1117→- Zod validation.
+  1118→  1118→- Safe JSON parsing.
+  1119→  1119→- Client-side hydration.
+  1120→  1120→- Handle unavailable storage.
+  1121→  1121→- Prevent accidental record overwriting.
+  1122→  1122→- Support JSON import and export.
+  1123→  1123→- Initialize demo records only on first launch.
+  1124→  1124→
+  1125→  1125→---
+  1126→  1126→
+  1127→  1127→## 12. STATE MANAGEMENT
+  1128→  1128→
+  1129→  1129→Use React Context.
+  1130→  1130→
+  1131→  1131→Required actions:
+  1132→  1132→
+  1133→  1133→- addEquipment()
+  1134→  1134→- updateEquipment()
+  1135→  1135→- archiveEquipment()
+  1136→  1136→- addIncident()
+  1137→  1137→- updateIncident()
+  1138→  1138→- resolveIncident()
+  1139→  1139→- addMaintenance()
+  1140→  1140→- updateMaintenance()
+  1141→  1141→- completeMaintenance()
+  1142→  1142→- addHandover()
+  1143→  1143→- addActivity()
+  1144→  1144→- resetDemoData()
+  1145→  1145→
+  1146→  1146→Derived selectors:
+  1147→  1147→
+  1148→  1148→- getEquipmentHealth()
+  1149→  1149→- getEquipmentRisk()
+  1150→  1150→- getDashboardStats()
+  1151→  1151→- getOverdueMaintenance()
+  1152→  1152→- getRecurringIncidents()
+  1153→  1153→
+  1154→  1154→All state updates must maintain consistency between associated records.
+  1155→  1155→
+  1156→  1156→---
+  1157→  1157→
+  1158→  1158→## 13. ROUTE SPECIFICATIONS
+  1159→  1159→
+  1160→  1160→| Route | Description |
+  1161→  1161→|---|---|
+  1162→  1162→| / | Industrial command dashboard |
+  1163→  1163→| /equipment | Equipment registry |
+  1164→  1164→| /equipment/[id] | Equipment details |
+  1165→  1165→| /incidents | Incident management |
+  1166→  1166→| /intelligence | Risk intelligence |
+  1167→  1167→| /maintenance | Maintenance management |
+  1168→  1168→| /handover | Shift handover |
+  1169→  1169→| /analytics | Operational analytics |
+  1170→  1170→| /settings | Settings |
+  1171→  1171→
+  1172→  1172→All routes must be functional and responsive.
+  1173→  1173→
+  1174→  1174→---
+  1175→  1175→
+  1176→  1176→# PART 3: UI/UX DESIGN SYSTEM
+  1177→  1177→
+  1178→  1178→## 14. DESIGN DIRECTION
+  1179→  1179→
+  1180→  1180→Theme:
+  1181→  1181→
+  1182→  1182→INDUSTRIAL GOTHIC COMMAND CENTER.
+  1183→  1183→
+  1184→  1184→The design should look like a professional futuristic industrial control room.
+  1185→  1185→
+  1186→  1186→It must not look like a Halloween game or a generic admin template.
+  1187→  1187→
+  1188→  1188→### Color Palette
+  1189→  1189→
+  1190→  1190→Background: #09090F
+  1191→  1191→
+  1192→  1192→Sidebar: #101019
+  1193→  1193→
+  1194→  1194→Card Background: #171722
+  1195→  1195→
+  1196→  1196→Elevated Surface: #20202D
+  1197→  1197→
+  1198→  1198→Primary Purple: #A855F7
+  1199→  1199→
+  1200→  1200→Secondary Purple: #8B5CF6
+  1201→  1201→
+  1202→  1202→Warning Amber: #F59E0B
+  1203→  1203→
+  1204→  1204→Critical Red: #EF4444
+  1205→  1205→
+  1206→  1206→Success Green: #22C55E
+  1207→  1207→
+  1208→  1208→Primary Text: #F8FAFC
+  1209→  1209→
+  1210→  1210→Secondary Text: #94A3B8
+  1211→  1211→
+  1212→  1212→### Design Characteristics
+  1213→  1213→
+  1214→  1214→- Premium dark interface.
+  1215→  1215→- Subtle purple highlights.
+  1216→  1216→- Industrial data visualization.
+  1217→  1217→- Clear typography.
+  1218→  1218→- Carefully designed cards.
+  1219→  1219→- Consistent status badges.
+  1220→  1220→- Smooth transitions.
+  1221→  1221→- Minimal glow.
+  1222→  1222→- Responsive tables.
+  1223→  1223→- Excellent visual hierarchy.
+  1224→  1224→
+  1225→  1225→## 15. MAIN LAYOUT
+  1226→  1226→
+  1227→  1227→### Sidebar
+  1228→  1228→
+  1229→  1229→- NightWatch logo.
+  1230→  1230→- Command Center.
+  1231→  1231→- Equipment.
+  1232→  1232→- Incidents.
+  1233→  1233→- Intelligence.
+  1234→  1234→- Maintenance.
+  1235→  1235→- Shift Handover.
+  1236→  1236→- Analytics.
+  1237→  1237→- Settings.
+  1238→  1238→
+  1239→  1239→### Header
+  1240→  1240→
+  1241→  1241→- Page title.
+  1242→  1242→- Factory selector using demo data.
+  1243→  1243→- Current date.
+  1244→  1244→- Notifications indicator.
+  1245→  1245→- User profile placeholder.
+  1246→  1246→
+  1247→  1247→### Dashboard Content
+  1248→  1248→
+  1249→  1249→- Factory health overview.
+  1250→  1250→- Equipment statistics.
+  1251→  1251→- Critical risk alerts.
+  1252→  1252→- Equipment health charts.
+  1253→  1253→- Incident overview.
+  1254→  1254→- Maintenance summary.
+  1255→  1255→- Recent activities.
+  1256→  1256→
+  1257→  1257→## 16. REQUIRED COMPONENTS
+  1258→  1258→
+  1259→  1259→### Layout Components
+  1260→  1260→
+  1261→  1261→- AppSidebar.
+  1262→  1262→- AppHeader.
+  1263→  1263→- MainLayout.
+  1264→  1264→- MobileNavigation.
+  1265→  1265→
+  1266→  1266→### Dashboard Components
+  1267→  1267→
+  1268→  1268→- FactoryHealthCard.
+  1269→  1269→- EquipmentStats.
+  1270→  1270→- IncidentStats.
+  1271→  1271→- MaintenanceStats.
+  1272→  1272→- HealthDistributionChart.
+  1273→  1273→- IncidentTrendChart.
+  1274→  1274→- RiskAlerts.
+  1275→  1275→- RecentActivity.
+  1276→  1276→
+  1277→  1277→### Equipment Components
+  1278→  1278→
+  1279→  1279→- EquipmentTable.
+  1280→  1280→- EquipmentCard.
+  1281→  1281→- EquipmentForm.
+  1282→  1282→- EquipmentDetails.
+  1283→  1283→- HealthScoreIndicator.
+  1284→  1284→- EquipmentStatusBadge.
+  1285→  1285→
+  1286→  1286→### Incident Components
+  1287→  1287→
+  1288→  1288→- IncidentTable.
+  1289→  1289→- IncidentForm.
+  1290→  1290→- IncidentDetails.
+  1291→  1291→- SeverityBadge.
+  1292→  1292→- IncidentFilters.
+  1293→  1293→
+  1294→  1294→### Intelligence Components
+  1295→  1295→
+  1296→  1296→- RiskScoreCard.
+  1297→  1297→- RiskExplanation.
+  1298→  1298→- RiskRecommendation.
+  1299→  1299→- RecurrenceAlert.
+  1300→  1300→
+  1301→  1301→### Maintenance Components
+  1302→  1302→
+  1303→  1303→- MaintenanceTable.
+  1304→  1304→- MaintenanceForm.
+  1305→  1305→- MaintenanceStatusBadge.
+  1306→  1306→- MaintenanceHistory.
+  1307→  1307→
+  1308→  1308→### Handover Components
+  1309→  1309→
+  1310→  1310→- HandoverForm.
+  1311→  1311→- HandoverPreview.
+  1312→  1312→- HandoverHistory.
+  1313→  1313→- CopyReportButton.
+  1314→  1314→
+  1315→  1315→---
+  1316→  1316→
+  1317→  1317→# PART 4: VALIDATION AND ERROR HANDLING
+  1318→  1318→
+  1319→  1319→## 17. FORM VALIDATION
+  1320→  1320→
+  1321→  1321→Use Zod.
+  1322→  1322→
+  1323→  1323→Validate:
+  1324→  1324→
+  1325→  1325→- Required equipment name.
+  1326→  1326→- Required incident title.
+  1327→  1327→- Valid incident severity.
+  1328→  1328→- Valid incident status.
+  1329→  1329→- Valid equipment reference.
+  1330→  1330→- Valid maintenance due date.
+  1331→  1331→- Valid technician name.
+  1332→  1332→- Valid shift information.
+  1333→  1333→
+  1334→  1334→## 18. ERROR HANDLING
+  1335→  1335→
+  1336→  1336→Handle:
+  1337→  1337→
+  1338→  1338→- Missing equipment.
+  1339→  1339→- Invalid equipment references.
+  1340→  1340→- Malformed localStorage data.
+  1341→  1341→- Invalid JSON imports.
+  1342→  1342→- Duplicate imported IDs.
+  1343→  1343→- Invalid dates.
+  1344→  1344→- Empty analytics data.
+  1345→  1345→- Clipboard failures.
+  1346→  1346→- Missing maintenance records.
+  1347→  1347→- Invalid forms.
+  1348→  1348→
+  1349→  1349→Provide clear user-friendly feedback.
+  1350→  1350→
+  1351→  1351→Do not leave buttons non-functional.
+  1352→  1352→
+  1353→  1353→---
+  1354→  1354→
+  1355→  1355→# PART 5: SECURITY AND PRIVACY
+  1356→  1356→
+  1357→  1357→## 19. SECURITY REQUIREMENTS
+  1358→  1358→
+  1359→  1359→- No exposed API secrets.
+  1360→  1360→- No sensitive employee information.
+  1361→  1361→- No unnecessary external services.
+  1362→  1362→- Validate all imported records.
+  1363→  1363→- Avoid unsafe HTML rendering.
+  1364→  1364→- Keep storage operations centralized.
+  1365→  1365→- Clearly explain local browser data limitations.
+  1366→  1366→
+  1367→  1367→This prototype is not a secure enterprise multi-user system.
+  1368→  1368→
+  1369→  1369→---
+  1370→  1370→
+  1371→  1371→# PART 6: TESTING REQUIREMENTS
+  1372→  1372→
+  1373→  1373→## 20. UNIT TESTING
+  1374→  1374→
+  1375→  1375→Use Vitest.
+  1376→  1376→
+  1377→  1377→### Health Engine Tests
+  1378→  1378→
+  1379→  1379→1. Healthy equipment returns 100.
+  1380→  1380→2. Open incidents reduce score.
+  1381→  1381→3. Critical incidents apply correct deduction.
+  1382→  1382→4. Overdue maintenance reduces score.
+  1383→  1383→5. Health score cannot exceed 100.
+  1384→  1384→6. Health score cannot fall below 0.
+  1385→  1385→7. Duplicate deductions are prevented.
+  1386→  1386→
+  1387→  1387→### Risk Engine Tests
+  1388→  1388→
+  1389→  1389→1. Low-risk equipment returns low classification.
+  1390→  1390→2. Critical incidents increase risk.
+  1391→  1391→3. Overdue maintenance increases risk.
+  1392→  1392→4. Risk reasons match actual records.
+  1393→  1393→5. Risk score remains within 0-100.
+  1394→  1394→
+  1395→  1395→### Recurrence Engine Tests
+  1396→  1396→
+  1397→  1397→1. Three matching incidents trigger alert.
+  1398→  1398→2. Different categories do not get grouped.
+  1399→  1399→3. Incidents outside the time window are excluded.
+  1400→  1400→
+  1401→  1401→### Maintenance Tests
+  1402→  1402→
+  1403→  1403→1. Overdue maintenance is identified.
+  1404→  1404→2. Completed maintenance is excluded.
+  1405→  1405→3. Completion timestamps are stored.
+  1406→  1406→
+  1407→  1407→### Handover Tests
+  1408→  1408→
+  1409→  1409→1. Critical incidents appear in reports.
+  1410→  1410→2. Pending maintenance appears.
+  1411→  1411→3. Supervisor notes are included.
+  1412→  1412→4. Empty records produce a valid report.
+  1413→  1413→
+  1414→  1414→### Persistence Tests
+  1415→  1415→
+  1416→  1416→1. Data survives refresh.
+  1417→  1417→2. Corrupted storage is handled.
+  1418→  1418→3. Invalid imports are rejected.
+  1419→  1419→4. Existing records are not overwritten.
+  1420→  1420→
+  1421→  1421→---
+  1422→  1422→
+  1423→  1423→# PART 7: PERFORMANCE REQUIREMENTS
+  1424→  1424→
+  1425→  1425→## 21. PERFORMANCE
+  1426→  1426→
+  1427→  1427→- Lightweight dependencies.
+  1428→  1428→- Efficient state updates.
+  1429→  1429→- Reusable components.
+  1430→  1430→- Responsive charts.
+  1431→  1431→- No unnecessary re-renders.
+  1432→  1432→- Fast client-side interactions.
+  1433→  1433→- Optimized production build.
+  1434→  1434→- Accessible navigation.
+  1435→  1435→
+  1436→  1436→---
+  1437→  1437→
+  1438→  1438→# PART 8: KIRO DEVELOPMENT REQUIREMENTS
+  1439→  1439→
+  1440→  1440→## 22. SPEC-DRIVEN DEVELOPMENT
+  1441→  1441→
+  1442→  1442→Create:
+  1443→  1443→
+  1444→  1444→.kiro/specs/nightwatch/requirements.md
+  1445→  1445→
+  1446→  1446→.kiro/specs/nightwatch/design.md
+  1447→  1447→
+  1448→  1448→.kiro/specs/nightwatch/tasks.md
+  1449→  1449→
+  1450→  1450→Development sequence:
+  1451→  1451→
+  1452→  1452→1. Generate requirements.
+  1453→  1453→2. Review requirements.
+  1454→  1454→3. Generate technical design.
+  1455→  1455→4. Review architecture.
+  1456→  1456→5. Generate implementation tasks.
+  1457→  1457→6. Implement tasks incrementally.
+  1458→  1458→7. Verify functionality.
+  1459→  1459→
+  1460→  1460→Do not skip specification review.
+  1461→  1461→
+  1462→  1462→## 23. STEERING DOCUMENTS
+  1463→  1463→
+  1464→  1464→Create:
+  1465→  1465→
+  1466→  1466→### product.md
+  1467→  1467→
+  1468→  1468→Include:
+  1469→  1469→
+  1470→  1470→- Product vision.
+  1471→  1471→- Target users.
+  1472→  1472→- Core problems.
+  1473→  1473→- MVP features.
+  1474→  1474→- Product constraints.
+  1475→  1475→- Design principles.
+  1476→  1476→
+  1477→  1477→### tech.md
+  1478→  1478→
+  1479→  1479→Include:
+  1480→  1480→
+  1481→  1481→- Technology stack.
+  1482→  1482→- Architecture.
+  1483→  1483→- Coding conventions.
+  1484→  1484→- State management.
+  1485→  1485→- Storage strategy.
+  1486→  1486→- Testing strategy.
+  1487→  1487→
+  1488→  1488→### structure.md
+  1489→  1489→
+  1490→  1490→Include:
+  1491→  1491→
+  1492→  1492→- Directory structure.
+  1493→  1493→- Component naming.
+  1494→  1494→- File organization.
+  1495→  1495→- Reusability rules.
+  1496→  1496→- Business logic separation.
+  1497→  1497→
+  1498→  1498→## 24. KIRO HOOKS
+  1499→  1499→
+  1500→  1500→Create a supported Kiro hook for quality checks.
+  1501→  1501→
+  1502→  1502→The hook should:
+  1503→  1503→
+  1504→  1504→1. Trigger on relevant code changes.
+  1505→  1505→2. Run TypeScript checks.
+  1506→  1506→3. Run lint.
+  1507→  1507→4. Run relevant unit tests.
+  1508→  1508→5. Report failures.
+  1509→  1509→
+  1510→  1510→Use the actual supported Kiro hook configuration.
+  1511→  1511→
+  1512→  1512→Verify that the hook executes successfully.
+  1513→  1513→
+  1514→  1514→## 25. KIRO USAGE DOCUMENTATION
+  1515→  1515→
+  1516→  1516→Document real usage of:
+  1517→  1517→
+  1518→  1518→- Kiro IDE.
+  1519→  1519→- Spec-driven development.
+  1520→  1520→- Steering documents.
+  1521→  1521→- Agent hooks.
+  1522→  1522→- Iterative development.
+  1523→  1523→- Automated testing.
+  1524→  1524→- Debugging.
+  1525→  1525→
+  1526→  1526→Do not claim to have used features that were not actually used.
+  1527→  1527→
+  1528→  1528→---
+  1529→  1529→
+  1530→  1530→# PART 9: ONE-DAY EXECUTION PLAN
+  1531→  1531→
+  1532→  1532→## 26. DEVELOPMENT TIMELINE
+  1533→  1533→
+  1534→  1534→Phase 1: Project Setup
+  1535→  1535→Duration: 25 minutes.
+  1536→  1536→
+  1537→  1537→- Initialize Next.js.
+  1538→  1538→- Install dependencies.
+  1539→  1539→- Configure Tailwind.
+  1540→  1540→- Configure TypeScript.
+  1541→  1541→- Create project structure.
+  1542→  1542→
+  1543→  1543→Phase 2: Kiro Specifications
+  1544→  1544→Duration: 35 minutes.
+  1545→  1545→
+  1546→  1546→- Create requirements.
+  1547→  1547→- Create design.
+  1548→  1548→- Create tasks.
+  1549→  1549→- Create steering documents.
+  1550→  1550→- Configure a quality hook.
+  1551→  1551→
+  1552→  1552→Phase 3: UI Development
+  1553→  1553→Duration: 90 minutes.
+  1554→  1554→
+  1555→  1555→- Build sidebar.
+  1556→  1556→- Build header.
+  1557→  1557→- Build dashboard.
+  1558→  1558→- Build charts.
+  1559→  1559→- Build statistics cards.
+  1560→  1560→- Create responsive layout.
+  1561→  1561→
+  1562→  1562→Phase 4: Equipment and Incidents
+  1563→  1563→Duration: 90 minutes.
+  1564→  1564→
+  1565→  1565→- Equipment CRUD.
+  1566→  1566→- Incident CRUD.
+  1567→  1567→- Equipment detail.
+  1568→  1568→- Incident filters.
+  1569→  1569→- Activity timeline.
+  1570→  1570→
+  1571→  1571→Phase 5: Intelligence Engines
+  1572→  1572→Duration: 75 minutes.
+  1573→  1573→
+  1574→  1574→- Health engine.
+  1575→  1575→- Risk engine.
+  1576→  1576→- Recurrence engine.
+  1577→  1577→- Risk explanation.
+  1578→  1578→
+  1579→  1579→Phase 6: Maintenance and Handover
+  1580→  1580→Duration: 75 minutes.
+  1581→  1581→
+  1582→  1582→- Maintenance CRUD.
+  1583→  1583→- Maintenance status.
+  1584→  1584→- Handover form.
+  1585→  1585→- Handover generator.
+  1586→  1586→- Copy report.
+  1587→  1587→
+  1588→  1588→Phase 7: Analytics and Persistence
+  1589→  1589→Duration: 45 minutes.
+  1590→  1590→
+  1591→  1591→- Charts.
+  1592→  1592→- Dashboard calculations.
+  1593→  1593→- localStorage.
+  1594→  1594→- JSON import/export.
+  1595→  1595→
+  1596→  1596→Phase 8: Testing
+  1597→  1597→Duration: 60 minutes.
+  1598→  1598→
+  1599→  1599→- Run tests.
+  1600→  1600→- Check TypeScript.
+  1601→  1601→- Fix bugs.
+  1602→  1602→- Verify responsive design.
+  1603→  1603→
+  1604→  1604→Phase 9: Submission
+  1605→  1605→Duration: 45 minutes.
+  1606→  1606→
+  1607→  1607→- Push GitHub.
+  1608→  1608→- Add license.
+  1609→  1609→- Deploy.
+  1610→  1610→- Record demo.
+  1611→  1611→- Complete submission.
+  1612→  1612→
+  1613→  1613→Total estimated time: Approximately 8 hours.
+  1614→  1614→
+  1615→  1615→---
+  1616→  1616→
+  1617→  1617→# PART 10: HACKATHON SUBMISSION STRATEGY
+  1618→  1618→
+  1619→  1619→## 27. CATEGORY
+  1620→  1620→
+  1621→  1621→Costume Contest.
+  1622→  1622→
+  1623→  1623→The product must demonstrate a polished Halloween-inspired interface that enhances a genuinely useful application.
+  1624→  1624→
+  1625→  1625→## 28. PROJECT TITLE
+  1626→  1626→
+  1627→  1627→NightWatch – AI-Powered Industrial Intelligence Platform.
+  1628→  1628→
+  1629→  1629→## 29. SHORT DESCRIPTION
+  1630→  1630→
+  1631→  1631→NightWatch is an industrial operations intelligence platform that helps factory teams monitor equipment health, identify operational risks, detect recurring incidents, manage maintenance and generate structured shift handover reports.
+  1632→  1632→
+  1633→  1633→## 30. DEMO VIDEO
+  1634→  1634→
+  1635→  1635→Maximum duration: 3 minutes.
+  1636→  1636→
+  1637→  1637→0:00-0:20
+  1638→  1638→Introduce the industrial operations problem.
+  1639→  1639→
+  1640→  1640→0:20-0:45
+  1641→  1641→Demonstrate the command dashboard.
+  1642→  1642→
+  1643→  1643→0:45-1:15
+  1644→  1644→Show equipment management and health scoring.
+  1645→  1645→
+  1646→  1646→1:15-1:45
+  1647→  1647→Demonstrate incident management and risk intelligence.
+  1648→  1648→
+  1649→  1649→1:45-2:10
+  1650→  1650→Show maintenance management.
+  1651→  1651→
+  1652→  1652→2:10-2:35
+  1653→  1653→Generate a shift handover report.
+  1654→  1654→
+  1655→  1655→2:35-2:55
+  1656→  1656→Explain Kiro usage and technical implementation.
+  1657→  1657→
+  1658→  1658→## 31. REQUIRED SUBMISSION ASSETS
+  1659→  1659→
+  1660→  1660→- Public GitHub repository.
+  1661→  1661→- Open-source license.
+  1662→  1662→- Complete source code.
+  1663→  1663→- .kiro directory at repository root.
+  1664→  1664→- Public working application URL.
+  1665→  1665→- Public YouTube demo.
+  1666→  1666→- Project description.
+  1667→  1667→- Kiro usage explanation.
+  1668→  1668→
+  1669→  1669→---
+  1670→  1670→
+  1671→  1671→# PART 11: FUTURE ROADMAP
+  1672→  1672→
+  1673→  1673→## Phase 2: Connected Factory
+  1674→  1674→
+  1675→  1675→- Real IoT sensor integration.
+  1676→  1676→- Equipment telemetry.
+  1677→  1677→- Cloud database.
+  1678→  1678→- Multi-user access.
+  1679→  1679→- Role-based permissions.
+  1680→  1680→- Notifications.
+  1681→  1681→
+  1682→  1682→## Phase 3: Predictive Maintenance
+  1683→  1683→
+  1684→  1684→- Historical sensor datasets.
+  1685→  1685→- Machine-learning anomaly detection.
+  1686→  1686→- Failure probability estimation.
+  1687→  1687→- Model evaluation.
+  1688→  1688→- Model monitoring.
+  1689→  1689→
+  1690→  1690→## Phase 4: Industrial Intelligence Platform
+  1691→  1691→
+  1692→  1692→- Multiple factory locations.
+  1693→  1693→- Enterprise integrations.
+  1694→  1694→- Production analytics.
+  1695→  1695→- Maintenance optimization.
+  1696→  1696→- Advanced reporting.
+  1697→  1697→- Cloud infrastructure.
+  1698→  1698→
+  1699→  1699→---
+  1700→  1700→
+  1701→  1701→# PART 12: FINAL ACCEPTANCE CRITERIA
+  1702→  1702→
+  1703→  1703→The MVP is complete when:
+  1704→  1704→
+  1705→  1705→1. Equipment can be created and edited.
+  1706→  1706→2. Equipment health scores calculate correctly.
+  1707→  1707→3. Incidents can be created and resolved.
+  1708→  1708→4. Risk assessments explain their reasoning.
+  1709→  1709→5. Recurring incidents are detected.
+  1710→  1710→6. Maintenance tasks can be scheduled and completed.
+  1711→  1711→7. Shift reports use actual application records.
+  1712→  1712→8. Dashboard charts reflect stored data.
+  1713→  1713→9. Data persists after browser refresh.
+  1714→  1714→10. JSON export and import work.
+  1715→  1715→11. Main navigation works.
+  1716→  1716→12. Responsive layouts work.
+  1717→  1717→13. Tests pass.
+  1718→  1718→14. Production build succeeds.
+  1719→  1719→15. README is complete.
+  1720→  1720→16. Public GitHub repository is available.
+  1721→  1721→17. Kiro specs, steering and hooks are committed.
+  1722→  1722→
+  1723→  1723→---
+  1724→  1724→
+  1725→  1725→# FINAL PRODUCT POSITIONING
+  1726→  1726→
+  1727→  1727→NightWatch is a functional industrial operations intelligence prototype.
+  1728→  1728→
+  1729→  1729→It helps factory teams move from disconnected operational records to structured maintenance decisions.
+  1730→  1730→
+  1731→  1731→Its primary differentiators are:
+  1732→  1732→
+  1733→  1733→1. Explainable equipment health scoring.
+  1734→  1734→2. Transparent operational risk assessment.
+  1735→  1735→3. Recurring incident detection.
+  1736→  1736→4. Unified maintenance management.
+  1737→  1737→5. Data-driven shift handovers.
+  1738→  1738→6. Industrial command-center user experience.
+  1739→  1739→
+  1740→  1740→CORE PRODUCT PROMISE:
+  1741→  1741→
+  1742→  1742→"Help industrial teams see operational risks earlier, prioritize maintenance intelligently, and keep every shift connected."
+  1743→  1743→
+  1744→  1744→END OF NIGHTWATCH 2.0 PRD + TRD.
+  1745→  1745→

@@ -1,0 +1,257 @@
+// ═══════════════════════════════════════════════════════════════
+// REPROBRIDGE AI — Data model
+//
+// Local preview harness of the ReproBridge AI product:
+//   "Turn customer-reported bugs into reproducible engineering fixes."
+//
+// Production target: Atlassian Forge Custom Entity Store + KVS
+// (installation-scoped). This harness persists the SAME entity
+// shapes in SQLite so every flow is verifiable end-to-end.
+//
+// Honesty invariants encoded here:
+//   - Every SupportCase carries dataSource (USER | SYNTHETIC_SEED)
+//   - EngineeringLink.jiraIssueKey stays null until a real Jira
+//     write happens (integration off => null, never faked)
+//   - ResolutionRecord is ONLY confirmed by explicit human input;
+//     merged PRs never auto-resolve (enforced in services)
+// ═══════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ── Support intake ──────────────────────────────────────────────
+
+model SupportCase {
+  id             String   @id @default(cuid())
+  key            String   @unique // e.g. SUP-1042
+  title          String
+  customer       String   @default("")
+  severity       String   @default("P3") // P1 | P2 | P3 | P4
+  status         String   @default("NEW") // NEW | ANALYZING | ANALYZED | KIT_DRAFTED | HANDED_OFF | AWAITING_VERIFICATION | RESOLVED | REOPENED | CLOSED
+  product        String   @default("")
+  productVersion String   @default("")
+  rawText        String // as entered (kept for re-runs; UI never shows secrets — redaction is applied on write path too)
+  normalizedText String   @default("")
+  redactedText   String   @default("")
+  redactionCount Int      @default(0)
+  dataSource     String   @default("USER") // USER | SYNTHETIC_SEED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  analyses            CaseAnalysis[]
+  kits                ReproductionKit[]
+  duplicateSources    DuplicateCandidate[] @relation("DupSource")
+  duplicateTargets    DuplicateCandidate[] @relation("DupTarget")
+  evidence            EvidenceReference[]
+  engineeringLink     EngineeringLink?
+  resolution          ResolutionRecord?
+
+  @@index([status])
+  @@index([severity])
+  @@index([dataSource])
+  @@map("rb_support_cases")
+}
+
+// ── Ticket Intelligence ─────────────────────────────────────────
+
+model CaseAnalysis {
+  id               String   @id @default(cuid())
+  caseId           String
+  case             SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  status           String   @default("PARTIAL") // COMPLETE | PARTIAL | FAILED
+  problemSummary   String   @default("")
+  expectedBehavior String   @default("")
+  actualBehavior   String   @default("")
+  factsJson        String   @default("[]") // ExtractedFact[] — every fact carries evidence quotes
+  hypothesesJson   String   @default("[]") // Hypothesis[] — strictly separated from facts
+  missingFieldsJson String  @default("[]") // string[]
+  errorSignaturesJson String @default("[]") // string[]
+  environmentJson  String   @default("{}") // Record<string,string>
+  llmMetaJson      String   @default("{}") // { latencyMs, retried }
+  createdAt        DateTime @default(now())
+
+  @@index([caseId])
+  @@index([createdAt])
+  @@map("rb_case_analyses")
+}
+
+// ── Evidence (case-level, referenced by kits/steps) ─────────────
+
+model EvidenceReference {
+  id         String   @id // human-readable: ev_<short>
+  caseId     String
+  case       SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  sourceType String   @default("TICKET") // TICKET | ANALYSIS_FACT | USER_NOTE
+  quote      String
+  charStart  Int      @default(-1) // -1 => quote not located verbatim (shown unanchored in UI)
+  charEnd    Int      @default(-1)
+  createdAt  DateTime @default(now())
+
+  @@index([caseId])
+  @@map("rb_evidence_references")
+}
+
+// ── Reproduction Kits ───────────────────────────────────────────
+
+model ReproductionKit {
+  id                  String   @id @default(cuid())
+  caseId              String
+  case                SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  version             Int      @default(1)
+  baseVersion         Int      @default(0) // optimistic-lock anchor for client saves
+  status              String   @default("DRAFT") // DRAFT | IN_REVIEW | APPROVED | REJECTED
+  sectionsJson        String   @default("{}") // KitSections
+  validationErrorsJson String  @default("[]") // ValidationError[] — non-empty blocks approve
+  approvedBy          String?
+  approvedAt          DateTime?
+  rejectionReason     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  revisions KitRevision[]
+  handoff   EngineeringLink?
+
+  @@index([caseId])
+  @@index([status])
+  @@map("rb_reproduction_kits")
+}
+
+model KitRevision {
+  id           String   @id @default(cuid())
+  kitId        String
+  kit          ReproductionKit @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  version      Int
+  sectionsJson String
+  author       String   @default("user") // "ai-draft" | "user"
+  note         String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@unique([kitId, version])
+  @@index([kitId])
+  @@map("rb_kit_revisions")
+}
+
+// ── Duplicate Intelligence (deterministic scoring) ──────────────
+
+model DuplicateCandidate {
+  id             String   @id @default(cuid())
+  caseId         String
+  case           SupportCase @relation("DupSource", fields: [caseId], references: [id], onDelete: Cascade)
+  similarCaseId  String
+  similarCase    SupportCase @relation("DupTarget", fields: [similarCaseId], references: [id], onDelete: Cascade)
+  score          Float
+  signalsJson    String   @default("{}") // ScoreSignals breakdown (display-only ranking signal)
+  confirmed      Boolean  @default(false) // human confirms duplicates; score never decides alone
+  createdAt      DateTime @default(now())
+
+  @@unique([caseId, similarCaseId])
+  @@index([caseId])
+  @@map("rb_duplicate_candidates")
+}
+
+// ── Engineering Bridge ──────────────────────────────────────────
+
+model EngineeringLink {
+  id                  String   @id @default(cuid())
+  caseId              String   @unique // one link per case
+  case                SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  kitId               String   @unique
+  kit                 ReproductionKit @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  bugRef              String // internal bug id, e.g. ENG-101
+  bugTitle            String
+  bugStatus           String   @default("OPEN") // OPEN | IN_PROGRESS | FIXED
+  fixVersion          String?  // set manually by engineer (user-recorded fact)
+  jiraIssueKey        String?  // null until a REAL Jira issue exists — never faked
+  jiraLinkedAt        DateTime?
+  linkStatus          String   @default("CREATED") // CREATED | PR_LINKED | FIX_VERSION_SET | VERIFIED | STALE
+  createdByIdempotency String  @unique // kitId-based, blocks duplicate handoff
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  pullRequests PullRequestLink[]
+
+  @@index([linkStatus])
+  @@map("rb_engineering_links")
+}
+
+model PullRequestLink {
+  id                String   @id @default(cuid())
+  engineeringLinkId String
+  engineering       EngineeringLink @relation(fields: [engineeringLinkId], references: [id], onDelete: Cascade)
+  repo              String
+  prNumber          Int
+  prUrl             String   @default("")
+  title             String   @default("")
+  state             String   @default("OPEN") // OPEN | MERGED | DECLINED (user-recorded until Bitbucket integration is live)
+  note              String   @default("")
+  checkedAt         DateTime @default(now())
+
+  @@unique([engineeringLinkId, repo, prNumber])
+  @@index([engineeringLinkId])
+  @@map("rb_pull_request_links")
+}
+
+// ── Resolution Tracking (human-confirmed only) ──────────────────
+
+model ResolutionRecord {
+  id               String   @id @default(cuid())
+  caseId           String   @unique
+  case             SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  status           String   @default("NOT_REQUESTED") // NOT_REQUESTED | REQUESTED | CONFIRMED | REOPENED
+  requestedAt      DateTime?
+  confirmedAt      DateTime?
+  confirmedBy      String?
+  confirmationNote String   @default("")
+  reopenedAt       DateTime?
+  reopenReason     String   @default("")
+
+  @@index([status])
+  @@map("rb_resolution_records")
+}
+
+// ── Audit trail ─────────────────────────────────────────────────
+
+model AuditEvent {
+  id            String   @id @default(cuid())
+  actor         String   @default("system") // user | ai | system
+  action        String // ANALYSIS_COMPLETED, KIT_APPROVED, HANDOFF_COMPLETED, ...
+  entityType    String?
+  entityId      String?
+  outcome       String   @default("OK") // OK | PARTIAL | ERROR
+  correlationId String
+  detailsJson   String   @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("rb_audit_events")
+}
+
+// ── Integrations & assistant ────────────────────────────────────
+
+model IntegrationConfig {
+  id         String   @id @default(cuid())
+  product    String   @unique // jira | jsm | bitbucket | confluence | ai
+  connected  Boolean  @default(false) // ai = true (sandbox LLM is real); others false until real credentials exist
+  configJson String   @default("{}")
+  updatedAt  DateTime @updatedAt
+
+  @@map("rb_integration_configs")
+}
+
+model AssistantMessage {
+  id        String   @id @default(cuid())
+  threadId  String   @default("default")
+  role      String // user | assistant
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
+  @@map("rb_assistant_messages")
+}

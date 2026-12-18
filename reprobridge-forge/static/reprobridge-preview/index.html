@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Light-first SaaS theme: defaults to light and toggles the `.dark`
+         class on <html> (see ThemeProvider). Apply the stored theme
+         synchronously before first paint to avoid a flash. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta
+      name="description"
+      content="Turn customer-reported bugs into reproducible engineering fixes. Evidence-backed AI; facts vs hypotheses separated; human-approved writes."
+    />
+    <title>ReproBridge AI</title>
+    <!-- Best-effort webfonts matching the preview harness (next/font ->
+         equivalent link + CSS variables). If the host CSP blocks external
+         fonts, the fallback stacks below still render correctly. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --font-inter: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+    </style>
+    <script>
+      // Pre-paint theme bootstrap (mirrors the ThemeProvider contract).
+      try {
+        var stored = localStorage.getItem("reprobridge-theme");
+        if (stored !== "dark") stored = "light"; // default: light
+        document.documentElement.classList.toggle("dark", stored === "dark");
+      } catch (e) {
+        document.documentElement.classList.remove("dark");
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-BgiCAlvQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cy5iWU7z.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

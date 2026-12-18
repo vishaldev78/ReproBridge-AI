@@ -1,0 +1,1 @@
+Now, I will be straight with you, as one ought to be. This is a prototype. There is no magic camera that identifies every object by sight. But the foundation is real. The very same design runs as an AR lens on smart glasses, built for Snap's Lens Studio.

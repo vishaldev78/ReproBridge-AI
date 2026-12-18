@@ -1,0 +1,1122 @@
+     1→"use client";
+     2→
+     3→// ═══════════════════════════════════════════════════════════════
+     4→// REPROBRIDGE AI — Kit detail / editor. THE core module.
+     5→// Product rule enforced here and on the server: a step is valid
+     6→// iff (evidenceIds.length >= 1) XOR hypothesis. Approve is hard-
+     7→// gated on that rule; saving is versioned with an optimistic lock.
+     8→// ═══════════════════════════════════════════════════════════════
+     9→
+    10→import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+    11→import type { ReactNode } from "react";
+    12→import { formatDistanceToNow } from "date-fns";
+    13→import {
+    14→  AlertTriangle,
+    15→  ArrowLeft,
+    16→  ArrowRightLeft,
+    17→  BadgeCheck,
+    18→  CheckCircle2,
+    19→  ChevronDown,
+    20→  ChevronUp,
+    21→  HelpCircle,
+    22→  Lock,
+    23→  Paperclip,
+    24→  Plus,
+    25→  Save,
+    26→  Send,
+    27→  X,
+    28→  XCircle,
+    29→} from "lucide-react";
+    30→import { toast } from "sonner";
+    31→
+    32→import { api, ApiError } from "@/lib/reprobridge/client/api-client";
+    33→import type {
+    34→  CaseDTO,
+    35→  CaseDetailDTO,
+    36→  EngineeringLinkDTO,
+    37→  EvidenceRefDTO,
+    38→  KitDTO,
+    39→  KitSections,
+    40→  KitStep,
+    41→} from "@/lib/reprobridge/types";
+    42→import { SkeletonList, StatePanel } from "../state-panel";
+    43→import {
+    44→  DataSourceBadge,
+    45→  EvidenceChip,
+    46→  KitStatusBadge,
+    47→  LinkStatusBadge,
+    48→  PageHeader,
+    49→  SeverityBadge,
+    50→} from "../widgets";
+    51→import type { ViewProps } from "../use-hash-route";
+    52→import {
+    53→  AlertDialog,
+    54→  AlertDialogAction,
+    55→  AlertDialogCancel,
+    56→  AlertDialogContent,
+    57→  AlertDialogDescription,
+    58→  AlertDialogFooter,
+    59→  AlertDialogHeader,
+    60→  AlertDialogTitle,
+    61→} from "@/components/ui/alert-dialog";
+    62→import { Badge } from "@/components/ui/badge";
+    63→import { Button } from "@/components/ui/button";
+    64→import { Card } from "@/components/ui/card";
+    65→import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+    66→import {
+    67→  Dialog,
+    68→  DialogContent,
+    69→  DialogDescription,
+    70→  DialogFooter,
+    71→  DialogHeader,
+    72→  DialogTitle,
+    73→} from "@/components/ui/dialog";
+    74→import { Input } from "@/components/ui/input";
+    75→import { Label } from "@/components/ui/label";
+    76→import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+    77→import { ScrollArea } from "@/components/ui/scroll-area";
+    78→import { Switch } from "@/components/ui/switch";
+    79→import { Textarea } from "@/components/ui/textarea";
+    80→import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+    81→import { cn } from "@/lib/utils";
+    82→
+    83→interface HandoffResponse {
+    84→  link: EngineeringLinkDTO;
+    85→  jiraState: "CONNECTED" | "DISCONNECTED";
+    86→}
+    87→
+    88→// Card with built-in py-6/gap-6 — these pt/pb/px utilities reliably win the cascade.
+    89→const COMPACT_CARD = "px-4 pt-4 pb-4";
+    90→
+    91→function stepIsGateValid(step: KitStep): boolean {
+    92→  return (step.evidenceIds.length >= 1) !== step.hypothesis;
+    93→}
+    94→
+    95→function nextStepId(steps: KitStep[]): string {
+    96→  const max = steps.reduce((m, s) => {
+    97→    const n = Number.parseInt(s.id.replace(/^step_/, ""), 10);
+    98→    return Number.isFinite(n) && n > m ? n : m;
+    99→  }, 0);
+   100→  return `step_${max + 1}`;
+   101→}
+   102→
+   103→function relative(iso: string | null): string {
+   104→  if (!iso) return "";
+   105→  try {
+   106→    return formatDistanceToNow(new Date(iso), { addSuffix: true });
+   107→  } catch {
+   108→    return "";
+   109→  }
+   110→}
+   111→
+   112→function StringListEditor({
+   113→  title,
+   114→  hint,
+   115→  items,
+   116→  onChange,
+   117→  addLabel,
+   118→  placeholder,
+   119→  locked,
+   120→}: {
+   121→  title: string;
+   122→  hint?: ReactNode;
+   123→  items: string[];
+   124→  onChange: (next: string[]) => void;
+   125→  addLabel: string;
+   126→  placeholder: string;
+   127→  locked: boolean;
+   128→}) {
+   129→  return (
+   130→    <div className="space-y-2">
+   131→      <div className="flex flex-wrap items-center gap-2">
+   132→        <Label className="font-medium">{title}</Label>
+   133→        {hint}
+   134→      </div>
+   135→      {items.length === 0 ? (
+   136→        <p className="text-sm text-muted-foreground">None yet.</p>
+   137→      ) : (
+   138→        <div className="space-y-2">
+   139→          {items.map((item, i) => (
+   140→            <div key={i} className="flex items-center gap-2">
+   141→              <Input
+   142→                value={item}
+   143→                disabled={locked}
+   144→                placeholder={placeholder}
+   145→                aria-label={`${title} entry ${i + 1}`}
+   146→                className="h-11"
+   147→                onChange={(e) => onChange(items.map((it, j) => (j === i ? e.target.value : it)))}
+   148→              />
+   149→              <Button
+   150→                variant="ghost"
+   151→                size="icon"
+   152→                className="size-9 shrink-0"
+   153→                disabled={locked}
+   154→                aria-label={`Remove ${title.toLowerCase()} entry ${i + 1}`}
+   155→                onClick={() => onChange(items.filter((_, j) => j !== i))}
+   156→              >
+   157→                <X className="h-4 w-4" aria-hidden />
+   158→              </Button>
+   159→            </div>
+   160→          ))}
+   161→        </div>
+   162→      )}
+   163→      <Button variant="outline" className="min-h-[44px]" disabled={locked} onClick={() => onChange([...items, ""])}>
+   164→        <Plus className="h-4 w-4" aria-hidden />
+   165→        {addLabel}
+   166→      </Button>
+   167→    </div>
+   168→  );
+   169→}
+   170→
+   171→function EvidenceAttachPopover({
+   172→  evidence,
+   173→  attachedIds,
+   174→  onToggle,
+   175→  locked,
+   176→}: {
+   177→  evidence: EvidenceRefDTO[];
+   178→  attachedIds: string[];
+   179→  onToggle: (id: string) => void;
+   180→  locked: boolean;
+   181→}) {
+   182→  return (
+   183→    <Popover>
+   184→      <PopoverTrigger asChild>
+   185→        <Button variant="outline" className="min-h-[44px]" disabled={locked}>
+   186→          <Paperclip className="h-4 w-4" aria-hidden />
+   187→          Attach evidence
+   188→        </Button>
+   189→      </PopoverTrigger>
+   190→      <PopoverContent className="w-96 space-y-2" align="start">
+   191→        <p className="text-xs font-medium text-muted-foreground">
+   192→          Anchored evidence for this case — click to attach or detach a quote.
+   193→        </p>
+   194→        {evidence.length === 0 ? (
+   195→          <p className="text-sm text-muted-foreground">No evidence quotes are anchored to this case.</p>
+   196→        ) : (
+   197→          <ScrollArea className="max-h-60">
+   198→            <div className="space-y-2 pr-3">
+   199→              {evidence.map((ev) => (
+   200→                <EvidenceChip
+   201→                  key={ev.id}
+   202→                  id={ev.id}
+   203→                  quote={ev.quote}
+   204→                  attached={attachedIds.includes(ev.id)}
+   205→                  onAttach={onToggle}
+   206→                />
+   207→              ))}
+   208→            </div>
+   209→          </ScrollArea>
+   210→        )}
+   211→      </PopoverContent>
+   212→    </Popover>
+   213→  );
+   214→}
+   215→
+   216→function StepCard({
+   217→  step,
+   218→  index,
+   219→  total,
+   220→  evidence,
+   221→  gateError,
+   222→  locked,
+   223→  onPatch,
+   224→  onRemove,
+   225→  onMove,
+   226→}: {
+   227→  step: KitStep;
+   228→  index: number;
+   229→  total: number;
+   230→  evidence: EvidenceRefDTO[];
+   231→  gateError?: string;
+   232→  locked: boolean;
+   233→  onPatch: (patch: Partial<KitStep>) => void;
+   234→  onRemove: () => void;
+   235→  onMove: (dir: -1 | 1) => void;
+   236→}) {
+   237→  const valid = stepIsGateValid(step);
+   238→  const toggleEvidence = (id: string) => {
+   239→    onPatch({
+   240→      evidenceIds: step.evidenceIds.includes(id)
+   241→        ? step.evidenceIds.filter((e) => e !== id)
+   242→        : [...step.evidenceIds, id],
+   243→    });
+   244→  };
+   245→
+   246→  return (
+   247→    <Card className={cn(COMPACT_CARD, !valid && "border-danger/60 bg-danger/5")}>
+   248→      <div className="space-y-3">
+   249→        <div className="flex flex-wrap items-center gap-2">
+   250→          <span className="text-sm font-semibold">Step {index + 1}</span>
+   251→          <Badge variant="outline" className="font-mono text-xs">
+   252→            {step.evidenceIds.length} evidence
+   253→          </Badge>
+   254→          {step.hypothesis ? (
+   255→            <Badge variant="outline" className="border-warning/40 bg-warning/10 text-xs text-warning">
+   256→              hypothesis
+   257→            </Badge>
+   258→          ) : null}
+   259→          {valid ? (
+   260→            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
+   261→          ) : (
+   262→            <XCircle className="h-4 w-4 shrink-0 text-danger" aria-hidden />
+   263→          )}
+   264→          <span className="flex-1" />
+   265→          <Button
+   266→            variant="ghost"
+   267→            size="icon"
+   268→            className="size-9"
+   269→            disabled={locked || index === 0}
+   270→            aria-label={`Move step ${index + 1} up`}
+   271→            onClick={() => onMove(-1)}
+   272→          >
+   273→            <ChevronUp className="h-4 w-4" aria-hidden />
+   274→          </Button>
+   275→          <Button
+   276→            variant="ghost"
+   277→            size="icon"
+   278→            className="size-9"
+   279→            disabled={locked || index === total - 1}
+   280→            aria-label={`Move step ${index + 1} down`}
+   281→            onClick={() => onMove(1)}
+   282→          >
+   283→            <ChevronDown className="h-4 w-4" aria-hidden />
+   284→          </Button>
+   285→          <Button
+   286→            variant="ghost"
+   287→            size="icon"
+   288→            className="size-9"
+   289→            disabled={locked}
+   290→            aria-label={`Remove step ${index + 1}`}
+   291→            onClick={onRemove}
+   292→          >
+   293→            <X className="h-4 w-4" aria-hidden />
+   294→          </Button>
+   295→        </div>
+   296→
+   297→        <div className="grid gap-3 md:grid-cols-2">
+   298→          <div className="space-y-1.5">
+   299→            <Label htmlFor={`step-${step.id}-action`}>Action</Label>
+   300→            <Textarea
+   301→              id={`step-${step.id}-action`}
+   302→              rows={2}
+   303→              value={step.action}
+   304→              disabled={locked}
+   305→              placeholder="What the tester does…"
+   306→              onChange={(e) => onPatch({ action: e.target.value })}
+   307→            />
+   308→          </div>
+   309→          <div className="space-y-1.5">
+   310→            <Label htmlFor={`step-${step.id}-result`}>Expected observation</Label>
+   311→            <Textarea
+   312→              id={`step-${step.id}-result`}
+   313→              rows={2}
+   314→              value={step.result}
+   315→              disabled={locked}
+   316→              placeholder="What should be observed…"
+   317→              onChange={(e) => onPatch({ result: e.target.value })}
+   318→            />
+   319→          </div>
+   320→        </div>
+   321→
+   322→        <div className="space-y-2">
+   323→          {step.evidenceIds.length > 0 ? (
+   324→            <div className="flex flex-wrap items-center gap-2">
+   325→              {step.evidenceIds.map((id) => (
+   326→                <span
+   327→                  key={id}
+   328→                  className="inline-flex items-center gap-1.5 rounded-md border border-success/40 bg-success/5 px-2 py-1 text-xs"
+   329→                >
+   330→                  <span className="font-mono font-semibold text-primary">{id}</span>
+   331→                  <button
+   332→                    type="button"
+   333→                    className="rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+   334→                    disabled={locked}
+   335→                    aria-label={`Detach evidence ${id} from step ${index + 1}`}
+   336→                    onClick={() => toggleEvidence(id)}
+   337→                  >
+   338→                    <X className="h-3.5 w-3.5" aria-hidden />
+   339→                  </button>
+   340→                </span>
+   341→              ))}
+   342→            </div>
+   343→          ) : null}
+   344→          <EvidenceAttachPopover
+   345→            evidence={evidence}
+   346→            attachedIds={step.evidenceIds}
+   347→            onToggle={toggleEvidence}
+   348→            locked={locked}
+   349→          />
+   350→        </div>
+   351→
+   352→        <div className="flex flex-wrap items-center gap-2">
+   353→          <Label htmlFor={`step-${step.id}-hyp`} className="text-sm">
+   354→            Mark as hypothesis
+   355→          </Label>
+   356→          <Switch
+   357→            id={`step-${step.id}-hyp`}
+   358→            checked={step.hypothesis}
+   359→            disabled={locked}
+   360→            className="cursor-pointer"
+   361→            onCheckedChange={(checked) => onPatch({ hypothesis: checked })}
+   362→          />
+   363→          <p className="w-full text-xs text-muted-foreground sm:w-auto sm:flex-1">
+   364→            A hypothesis step needs NO evidence and is honest about being an assumption; an evidence step must cite
+   365→            at least one quote.
+   366→          </p>
+   367→        </div>
+   368→
+   369→        <p className={cn("text-xs", valid ? "text-muted-foreground" : "text-danger")}>
+   370→          {valid
+   371→            ? "Valid: this step cites evidence or is an explicit hypothesis."
+   372→            : "Invalid: needs evidence OR hypothesis (not both, not neither)."}
+   373→        </p>
+   374→        {gateError ? (
+   375→          <p className="flex items-start gap-1.5 text-xs text-danger">
+   376→            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+   377→            <span>{gateError}</span>
+   378→          </p>
+   379→        ) : null}
+   380→      </div>
+   381→    </Card>
+   382→  );
+   383→}
+   384→
+   385→export function KitDetailView({ navigate, kitId }: ViewProps & { kitId?: string }) {
+   386→  const [detail, setDetail] = useState<CaseDetailDTO | null>(null);
+   387→  const [sections, setSections] = useState<KitSections | null>(null);
+   388→  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+   389→  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+   390→  const [notFound, setNotFound] = useState(false);
+   391→  // Kit id the current `detail`/`sections` were loaded for — lets the editor
+   392→  // survive hash-route kit switches without flashing an error panel.
+   393→  const [loadedForKitId, setLoadedForKitId] = useState<string | null>(null);
+   394→  const loadedForKitIdRef = useRef<string | null>(null);
+   395→
+   396→  const [saving, setSaving] = useState(false);
+   397→  const [acting, setActing] = useState(false);
+   398→  const [saveNote, setSaveNote] = useState("");
+   399→  const [revisionsOpen, setRevisionsOpen] = useState(false);
+   400→
+   401→  const [conflictOpen, setConflictOpen] = useState(false);
+   402→  const [conflictMsg, setConflictMsg] = useState("");
+   403→  const [approveOpen, setApproveOpen] = useState(false);
+   404→  const [rejectOpen, setRejectOpen] = useState(false);
+   405→  const [rejectReason, setRejectReason] = useState("");
+   406→  const [handoff, setHandoff] = useState<HandoffResponse | null>(null);
+   407→  const [handoffOpen, setHandoffOpen] = useState(false);
+   408→
+   409→  const kit = useMemo(() => {
+   410→    const active = loadedForKitId === kitId ? detail : null;
+   411→    return active?.kits.find((k) => k.id === kitId) ?? null;
+   412→  }, [detail, loadedForKitId, kitId]);
+   413→  const dirty = useMemo(
+   414→    () => !!kit && !!sections && JSON.stringify(sections) !== JSON.stringify(kit.sections),
+   415→    [kit, sections]
+   416→  );
+   417→  const locked = kit?.status === "APPROVED";
+   418→  const evidence = useMemo(() => {
+   419→    const active = loadedForKitId === kitId ? detail : null;
+   420→    return active?.analysis?.evidence ?? [];
+   421→  }, [detail, loadedForKitId, kitId]);
+   422→
+   423→  const load = useCallback(
+   424→    async (opts?: { discardLocalEdits?: boolean }) => {
+   425→      // No synchronous setState before the first await: this is also
+   426→      // invoked directly from a mount effect.
+   427→      if (!kitId) return;
+   428→      try {
+   429→        const list = await api<{ items: CaseDTO[] }>("/api/cases?pageSize=50");
+   430→        const caseRow = list.items.find((c) => c.kits.some((k) => k.id === kitId));
+   431→        if (!caseRow) throw new ApiError("NOT_FOUND", "This kit does not exist in the current workspace.");
+   432→        const d = await api<CaseDetailDTO>(`/api/cases/${caseRow.id}`);
+   433→        const k = d.kits.find((x) => x.id === kitId);
+   434→        if (!k) throw new ApiError("NOT_FOUND", "This kit does not exist in the current workspace.");
+   435→        const previouslyLoadedFor = loadedForKitIdRef.current;
+   436→        loadedForKitIdRef.current = kitId;
+   437→        setDetail(d);
+   438→        setLoadedForKitId(kitId);
+   439→        // Keep unsaved local edits only when reloading the same kit on purpose.
+   440→        setSections((prev) =>
+   441→          prev !== null && previouslyLoadedFor === kitId && !opts?.discardLocalEdits ? prev : k.sections
+   442→        );
+   443→        setPhase("ready");
+   444→      } catch (e) {
+   445→        if (e instanceof ApiError && e.code === "NOT_FOUND") setNotFound(true);
+   446→        setErrorMsg(e instanceof Error ? e.message : "Failed to load the kit.");
+   447→        setPhase("error");
+   448→      }
+   449→    },
+   450→    [kitId]
+   451→  );
+   452→
+   453→  useEffect(() => {
+   454→    void load();
+   455→  }, [load]);
+   456→
+   457→  async function handleSave() {
+   458→    if (!kit || !sections) return;
+   459→    setSaving(true);
+   460→    try {
+   461→      const next = await api<KitDTO>(`/api/kits/${kit.id}`, {
+   462→        method: "PUT",
+   463→        json: { baseVersion: kit.version, note: saveNote.trim().slice(0, 500), sections },
+   464→      });
+   465→      toast.success(`Saved as v${next.version}`);
+   466→      setSaveNote("");
+   467→      await load();
+   468→    } catch (e) {
+   469→      if (e instanceof ApiError && e.code === "STATE") {
+   470→        setConflictMsg(e.message);
+   471→        setConflictOpen(true);
+   472→      } else {
+   473→        toast.error(e instanceof ApiError ? e.message : "Save failed — please try again.");
+   474→      }
+   475→    } finally {
+   476→      setSaving(false);
+   477→    }
+   478→  }
+   479→
+   480→  async function runWorkflow(action: () => Promise<unknown>, successMessage: string): Promise<boolean> {
+   481→    setActing(true);
+   482→    try {
+   483→      await action();
+   484→      toast.success(successMessage);
+   485→      await load();
+   486→      return true;
+   487→    } catch (e) {
+   488→      if (e instanceof ApiError) {
+   489→        toast.error(e.message);
+   490→        if (e.code === "VALIDATION") await load();
+   491→      } else {
+   492→        toast.error("Action failed — please try again.");
+   493→      }
+   494→      return false;
+   495→    } finally {
+   496→      setActing(false);
+   497→    }
+   498→  }
+   499→
+   500→  async function handleHandoff() {
+   501→    if (!kit) return;
+   502→    setActing(true);
+   503→    try {
+   504→      const res = await api<HandoffResponse>(`/api/kits/${kit.id}/handoff`, { method: "POST" });
+   505→      setHandoff(res);
+   506→      setHandoffOpen(true);
+   507→      await load();
+   508→    } catch (e) {
+   509→      toast.error(e instanceof ApiError ? e.message : "Handoff failed — please try again.");
+   510→    } finally {
+   511→      setActing(false);
+   512→    }
+   513→  }
+   514→
+   515→  function patchSections(patch: Partial<KitSections>) {
+   516→    setSections((s) => (s ? { ...s, ...patch } : s));
+   517→  }
+   518→
+   519→  function patchEnv(key: "browser" | "os" | "version" | "other", value: string) {
+   520→    setSections((s) => {
+   521→      if (!s) return s;
+   522→      const environment = { ...s.environment };
+   523→      environment[key] = value;
+   524→      return { ...s, environment };
+   525→    });
+   526→  }
+   527→
+   528→  function patchStep(id: string, patch: Partial<KitStep>) {
+   529→    setSections((s) =>
+   530→      s ? { ...s, steps: s.steps.map((st) => (st.id === id ? { ...st, ...patch } : st)) } : s
+   531→    );
+   532→  }
+   533→
+   534→  function addStep() {
+   535→    setSections((s) => {
+   536→      if (!s) return s;
+   537→      const id = nextStepId(s.steps);
+   538→      return { ...s, steps: [...s.steps, { id, action: "", result: "", evidenceIds: [], hypothesis: false }] };
+   539→    });
+   540→  }
+   541→
+   542→  function removeStep(id: string) {
+   543→    setSections((s) => (s ? { ...s, steps: s.steps.filter((st) => st.id !== id) } : s));
+   544→  }
+   545→
+   546→  function moveStep(id: string, dir: -1 | 1) {
+   547→    setSections((s) => {
+   548→      if (!s) return s;
+   549→      const steps = [...s.steps];
+   550→      const i = steps.findIndex((st) => st.id === id);
+   551→      const j = i + dir;
+   552→      if (i < 0 || j < 0 || j >= steps.length) return s;
+   553→      [steps[i], steps[j]] = [steps[j], steps[i]];
+   554→      return { ...s, steps };
+   555→    });
+   556→  }
+   557→
+   558→  if (!kitId) {
+   559→    return (
+   560→      <div className="space-y-6">
+   561→        <PageHeader title="Reproduction Kit" description="Editable evidence-gated reproduction workspace with revision history." />
+   562→        <StatePanel
+   563→          state="error"
+   564→          title="No kit selected"
+   565→          description="Open a kit from the Reproduction Kits list to load its editor."
+   566→          action={{ label: "Back to kits", onClick: () => navigate("/kits") }}
+   567→        />
+   568→      </div>
+   569→    );
+   570→  }
+   571→
+   572→  // `kit` is null while the matching case detail has not loaded yet (first
+   573→  // load, retry, or a hash-route switch to a different kit).
+   574→  const caseDetail = loadedForKitId === kitId ? detail : null;
+   575→  if (!kit || !sections || !caseDetail) {
+   576→    if (phase === "error") {
+   577→      return (
+   578→        <div className="space-y-6">
+   579→          <PageHeader title="Reproduction Kit" description="Editable evidence-gated reproduction workspace with revision history." />
+   580→          <StatePanel
+   581→            state="error"
+   582→            title={notFound ? "Kit not found" : "Could not load kit"}
+   583→            description={errorMsg ?? undefined}
+   584→            action={{ label: "Back to kits", onClick: () => navigate("/kits") }}
+   585→            secondaryAction={{
+   586→              label: "Try again",
+   587→              onClick: () => {
+   588→                setPhase("loading");
+   589→                setErrorMsg(null);
+   590→                setNotFound(false);
+   591→                void load({ discardLocalEdits: true });
+   592→              },
+   593→            }}
+   594→          />
+   595→        </div>
+   596→      );
+   597→    }
+   598→    return (
+   599→      <div className="space-y-6">
+   600→        <PageHeader title="Reproduction Kit" description="Editable evidence-gated reproduction workspace with revision history." />
+   601→        <SkeletonList rows={6} />
+   602→      </div>
+   603→    );
+   604→  }
+   605→
+   606→  const gateErrors = kit.validationErrors;
+   607→  const submitBlockedReason =
+   608→    kit.status === "APPROVED"
+   609→      ? "This kit is approved and locked."
+   610→      : kit.status === "IN_REVIEW"
+   611→        ? "Already in review — approve or reject it instead."
+   612→        : gateErrors.length > 0
+   613→          ? "Fix every evidence gate issue before submitting."
+   614→          : null;
+   615→
+   616→  return (
+   617→    <div className="space-y-6">
+   618→      <PageHeader
+   619→        title="Reproduction Kit"
+   620→        description="Editable evidence-gated workspace. Saving creates a new version; approving locks it permanently."
+   621→        actions={
+   622→          <Button variant="outline" className="min-h-[44px]" onClick={() => navigate("/kits")}>
+   623→            <ArrowLeft className="h-4 w-4" aria-hidden />
+   624→            Back to kits
+   625→          </Button>
+   626→        }
+   627→      />
+   628→
+   629→      {/* ── Header card ── */}
+   630→      <Card className={COMPACT_CARD}>
+   631→        <div className="space-y-3">
+   632→          <div className="flex flex-wrap items-center gap-2">
+   633→            <span className="font-mono text-sm font-semibold">{kit.caseKey}</span>
+   634→            <span className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{kit.caseTitle}</span>
+   635→            <KitStatusBadge status={kit.status} />
+   636→            <Badge variant="outline" className="font-mono text-xs">
+   637→              v{kit.version}
+   638→            </Badge>
+   639→            <DataSourceBadge dataSource={caseDetail.dataSource} />
+   640→            <SeverityBadge severity={caseDetail.severity} />
+   641→          </div>
+   642→          {kit.status === "APPROVED" ? (
+   643→            <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+   644→              <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+   645→              <span>
+   646→                Approved kit — immutable. Approved by {kit.approvedBy ?? "unknown"}
+   647→                {kit.approvedAt ? ` ${relative(kit.approvedAt)}` : ""}.
+   648→              </span>
+   649→            </div>
+   650→          ) : null}
+   651→          {kit.status === "REJECTED" ? (
+   652→            <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+   653→              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+   654→              <span>
+   655→                Rejected{kit.rejectionReason ? `: ${kit.rejectionReason}` : "."} Edit and resubmit to send it back
+   656→                for review.
+   657→              </span>
+   658→            </div>
+   659→          ) : null}
+   660→          {kit.status === "IN_REVIEW" ? (
+   661→            <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+   662→              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+   663→              <span>In review — edits will move it back to DRAFT.</span>
+   664→            </div>
+   665→          ) : null}
+   666→        </div>
+   667→      </Card>
+   668→
+   669→      {/* ── Validation gate panel ── */}
+   670→      {kit.status !== "APPROVED" ? (
+   671→        gateErrors.length === 0 ? (
+   672→          <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+   673→            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+   674→            <span>Evidence gate passed — every step cites evidence or is an explicit hypothesis.</span>
+   675→          </div>
+   676→        ) : (
+   677→          <Card className={cn(COMPACT_CARD, "border-danger/60 bg-danger/5")}>
+   678→            <div className="space-y-3">
+   679→              <div className="flex items-center gap-2 text-sm font-semibold text-danger">
+   680→                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+   681→                <span>
+   682→                  {gateErrors.length} evidence gate {gateErrors.length === 1 ? "issue" : "issues"}
+   683→                </span>
+   684→              </div>
+   685→              <ul className="space-y-2">
+   686→                {gateErrors.map((v, i) => (
+   687→                  <li key={i} className="flex flex-wrap items-start gap-2 text-sm">
+   688→                    <Badge variant="outline" className="shrink-0 border-danger/30 bg-danger/10 text-danger">
+   689→                      {v.section}
+   690→                    </Badge>
+   691→                    <span className="min-w-0 flex-1">{v.message}</span>
+   692→                    {v.stepId ? <span className="font-mono text-xs text-muted-foreground">{v.stepId}</span> : null}
+   693→                  </li>
+   694→                ))}
+   695→              </ul>
+   696→              <p className="text-xs text-muted-foreground">Approve is impossible while any error remains.</p>
+   697→            </div>
+   698→          </Card>
+   699→        )
+   700→      ) : null}
+   701→
+   702→      {/* ── Sections editor ── */}
+   703→      <Card className="px-6">
+   704→        <div className="space-y-6 py-6">
+   705→          <div>
+   706→            <h2 className="text-base font-semibold leading-none">Kit sections</h2>
+   707→            <p className="mt-2 text-sm text-muted-foreground">
+   708→              {locked
+   709→                ? "This kit is approved and read-only — every field below is immutable."
+   710→                : "Edit freely, then save to create a new version. Steps must pass the evidence gate before submit or approve."}
+   711→            </p>
+   712→          </div>
+   713→
+   714→          <div className="space-y-1.5">
+   715→            <Label htmlFor="kit-summary">Summary</Label>
+   716→            <Textarea
+   717→              id="kit-summary"
+   718→              rows={2}
+   719→              value={sections.summary}
+   720→              disabled={locked}
+   721→              placeholder="One-paragraph summary of the bug and the reproduction approach…"
+   722→              onChange={(e) => patchSections({ summary: e.target.value })}
+   723→            />
+   724→          </div>
+   725→
+   726→          <div className="space-y-2">
+   727→            <Label>Environment</Label>
+   728→            <div className="grid gap-4 sm:grid-cols-2">
+   729→              {([
+   730→                ["browser", "Browser"],
+   731→                ["os", "Operating system"],
+   732→                ["version", "Version"],
+   733→                ["other", "Other notes"],
+   734→              ] as const).map(([key, label]) => (
+   735→                <div key={key} className="space-y-1.5">
+   736→                  <Label htmlFor={`env-${key}`} className="text-xs text-muted-foreground">
+   737→                    {label}
+   738→                  </Label>
+   739→                  <Input
+   740→                    id={`env-${key}`}
+   741→                    value={sections.environment[key]}
+   742→                    disabled={locked}
+   743→                    className="h-11"
+   744→                    onChange={(e) => patchEnv(key, e.target.value)}
+   745→                  />
+   746→                </div>
+   747→              ))}
+   748→            </div>
+   749→          </div>
+   750→
+   751→          <StringListEditor
+   752→            title="Preconditions"
+   753→            items={sections.preconditions}
+   754→            onChange={(next) => patchSections({ preconditions: next })}
+   755→            addLabel="Add precondition"
+   756→            placeholder="e.g. Fresh browser profile, signed in as admin…"
+   757→            locked={locked}
+   758→          />
+   759→
+   760→          <div className="space-y-3">
+   761→            <div className="flex flex-wrap items-center justify-between gap-2">
+   762→              <div>
+   763→                <Label className="font-medium">Steps</Label>
+   764→                <p className="text-xs text-muted-foreground">
+   765→                  A step is valid only if it cites evidence XOR is a marked hypothesis.
+   766→                </p>
+   767→              </div>
+   768→              <Button variant="outline" className="min-h-[44px]" disabled={locked} onClick={addStep}>
+   769→                <Plus className="h-4 w-4" aria-hidden />
+   770→                Add step
+   771→              </Button>
+   772→            </div>
+   773→            {sections.steps.length === 0 ? (
+   774→              <p className="text-sm text-muted-foreground">No steps yet — add the first reproduction step.</p>
+   775→            ) : (
+   776→              <div className="space-y-4">
+   777→                {sections.steps.map((step, i) => (
+   778→                  <StepCard
+   779→                    key={step.id}
+   780→                    step={step}
+   781→                    index={i}
+   782→                    total={sections.steps.length}
+   783→                    evidence={evidence}
+   784→                    gateError={gateErrors.find((v) => v.stepId === step.id)?.message}
+   785→                    locked={locked}
+   786→                    onPatch={(patch) => patchStep(step.id, patch)}
+   787→                    onRemove={() => removeStep(step.id)}
+   788→                    onMove={(dir) => moveStep(step.id, dir)}
+   789→                  />
+   790→                ))}
+   791→              </div>
+   792→            )}
+   793→          </div>
+   794→
+   795→          <div className="grid gap-4 md:grid-cols-2">
+   796→            <div className="space-y-1.5">
+   797→              <Label htmlFor="kit-expected">Expected result</Label>
+   798→              <Textarea
+   799→                id="kit-expected"
+   800→                rows={3}
+   801→                value={sections.expected}
+   802→                disabled={locked}
+   803→                onChange={(e) => patchSections({ expected: e.target.value })}
+   804→              />
+   805→            </div>
+   806→            <div className="space-y-1.5">
+   807→              <Label htmlFor="kit-actual">Actual result</Label>
+   808→              <Textarea
+   809→                id="kit-actual"
+   810→                rows={3}
+   811→                value={sections.actual}
+   812→                disabled={locked}
+   813→                onChange={(e) => patchSections({ actual: e.target.value })}
+   814→              />
+   815→            </div>
+   816→          </div>
+   817→
+   818→          <StringListEditor
+   819→            title="Error signatures"
+   820→            items={sections.errorSignatures}
+   821→            onChange={(next) => patchSections({ errorSignatures: next })}
+   822→            addLabel="Add error signature"
+   823→            placeholder="e.g. TypeError: cannot read properties of undefined…"
+   824→            locked={locked}
+   825→          />
+   826→
+   827→          <StringListEditor
+   828→            title="Unknowns"
+   829→            hint={
+   830→              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+   831→                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+   832→                Anything not determinable from the ticket goes here — never invent facts.
+   833→              </span>
+   834→            }
+   835→            items={sections.unknowns}
+   836→            onChange={(next) => patchSections({ unknowns: next })}
+   837→            addLabel="Add unknown"
+   838→            placeholder="e.g. Cannot determine the tenant plan from the ticket…"
+   839→            locked={locked}
+   840→          />
+   841→        </div>
+   842→      </Card>
+   843→
+   844→      {/* ── Evidence reference ── */}
+   845→      <Card className="px-6">
+   846→        <div className="space-y-3 py-6">
+   847→          <div>
+   848→            <h2 className="text-base font-semibold leading-none">Anchored evidence for this case</h2>
+   849→            <p className="mt-2 text-sm text-muted-foreground">
+   850→              Read-only source of truth. Attach these quotes to steps via the Attach evidence control.
+   851→            </p>
+   852→          </div>
+   853→          {evidence.length === 0 ? (
+   854→            <p className="text-sm text-muted-foreground">No evidence quotes are anchored to this case.</p>
+   855→          ) : (
+   856→            <div className="grid gap-2 md:grid-cols-2">
+   857→              {evidence.map((ev) => (
+   858→                <EvidenceChip key={ev.id} id={ev.id} quote={ev.quote} />
+   859→              ))}
+   860→            </div>
+   861→          )}
+   862→        </div>
+   863→      </Card>
+   864→
+   865→      {/* ── Revision history ── */}
+   866→      <Card className="px-6">
+   867→        <Collapsible open={revisionsOpen} onOpenChange={setRevisionsOpen}>
+   868→          <CollapsibleTrigger asChild>
+   869→            <button
+   870→              type="button"
+   871→              className="flex min-h-[44px] w-full items-center justify-between gap-2 py-3 text-left text-sm font-semibold hover:text-foreground"
+   872→            >
+   873→              Revision history ({kit.revisions.length})
+   874→              <ChevronDown
+   875→                className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", revisionsOpen && "rotate-180")}
+   876→                aria-hidden
+   877→              />
+   878→            </button>
+   879→          </CollapsibleTrigger>
+   880→          <CollapsibleContent>
+   881→            <div className="space-y-2 pb-4">
+   882→              {kit.revisions.length === 0 ? (
+   883→                <p className="text-sm text-muted-foreground">No revisions recorded yet.</p>
+   884→              ) : (
+   885→                kit.revisions.map((r) => (
+   886→                  <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">
+   887→                    <Badge variant="outline" className="font-mono text-xs">
+   888→                      v{r.version}
+   889→                    </Badge>
+   890→                    {r.author.toLowerCase() === "ai-draft" ? (
+   891→                      <Badge variant="secondary" className="text-xs">
+   892→                        AI draft
+   893→                      </Badge>
+   894→                    ) : (
+   895→                      <Badge variant="outline" className="text-xs">
+   896→                        You
+   897→                      </Badge>
+   898→                    )}
+   899→                    <span className="min-w-0 flex-1 text-muted-foreground">{r.note || "No note"}</span>
+   900→                    <span className="text-xs text-muted-foreground">{relative(r.createdAt)}</span>
+   901→                  </div>
+   902→                ))
+   903→              )}
+   904→            </div>
+   905→          </CollapsibleContent>
+   906→        </Collapsible>
+   907→      </Card>
+   908→
+   909→      {/* ── Sticky action bar ── */}
+   910→      <Card className={cn(COMPACT_CARD, "sticky bottom-0 z-20")}>
+   911→        <div className="flex flex-wrap items-center gap-2">
+   912→          <Input
+   913→            value={saveNote}
+   914→            onChange={(e) => setSaveNote(e.target.value)}
+   915→            placeholder="What changed? (optional)"
+   916→            aria-label="Save note"
+   917→            disabled={locked || saving || acting}
+   918→            className="h-11 min-w-[180px] flex-1"
+   919→          />
+   920→          <Button
+   921→            className="min-h-[44px]"
+   922→            disabled={locked || !dirty || saving || acting}
+   923→            onClick={() => void handleSave()}
+   924→          >
+   925→            <Save className="h-4 w-4" aria-hidden />
+   926→            Save changes
+   927→          </Button>
+   928→
+   929→          <Tooltip>
+   930→            <TooltipTrigger asChild>
+   931→              <span tabIndex={submitBlockedReason ? 0 : -1} className="inline-flex">
+   932→                <Button
+   933→                  variant="secondary"
+   934→                  className="min-h-[44px]"
+   935→                  disabled={!!submitBlockedReason || saving || acting}
+   936→                  onClick={() =>
+   937→                    void runWorkflow(
+   938→                      () => api<KitDTO>(`/api/kits/${kit.id}/submit`, { method: "POST" }),
+   939→                      "Kit submitted for review"
+   940→                    )
+   941→                  }
+   942→                >
+   943→                  <Send className="h-4 w-4" aria-hidden />
+   944→                  Submit for review
+   945→                </Button>
+   946→              </span>
+   947→            </TooltipTrigger>
+   948→            {submitBlockedReason ? <TooltipContent>{submitBlockedReason}</TooltipContent> : null}
+   949→          </Tooltip>
+   950→
+   951→          {kit.status === "IN_REVIEW" ? (
+   952→            <>
+   953→              <Button
+   954→                className="min-h-[44px]"
+   955→                disabled={saving || acting}
+   956→                onClick={() => setApproveOpen(true)}
+   957→              >
+   958→                <BadgeCheck className="h-4 w-4" aria-hidden />
+   959→                Approve kit
+   960→              </Button>
+   961→              <Button
+   962→                variant="outline"
+   963→                className="min-h-[44px] border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+   964→                disabled={saving || acting}
+   965→                onClick={() => {
+   966→                  setRejectReason("");
+   967→                  setRejectOpen(true);
+   968→                }}
+   969→              >
+   970→                <XCircle className="h-4 w-4" aria-hidden />
+   971→                Reject
+   972→              </Button>
+   973→            </>
+   974→          ) : null}
+   975→
+   976→          {kit.status === "APPROVED" ? (
+   977→            <Button className="min-h-[44px]" disabled={saving || acting} onClick={() => void handleHandoff()}>
+   978→              <ArrowRightLeft className="h-4 w-4" aria-hidden />
+   979→              Hand off to engineering
+   980→            </Button>
+   981→          ) : null}
+   982→        </div>
+   983→      </Card>
+   984→
+   985→      {/* ── Approve confirmation ── */}
+   986→      <AlertDialog open={approveOpen} onOpenChange={setApproveOpen}>
+   987→        <AlertDialogContent>
+   988→          <AlertDialogHeader>
+   989→            <AlertDialogTitle>Approve this kit?</AlertDialogTitle>
+   990→            <AlertDialogDescription>
+   991→              Approving locks this kit permanently. Every step must pass the evidence gate. If the gate fails on the
+   992→              server, the kit stays in review and the errors are shown.
+   993→            </AlertDialogDescription>
+   994→          </AlertDialogHeader>
+   995→          <AlertDialogFooter>
+   996→            <AlertDialogCancel disabled={acting}>Cancel</AlertDialogCancel>
+   997→            <AlertDialogAction
+   998→              disabled={acting}
+   999→              onClick={() =>
+  1000→                void runWorkflow(
+  1001→                  () => api<KitDTO>(`/api/kits/${kit.id}/approve`, { method: "POST" }),
+  1002→                  "Kit approved — ready for engineering handoff"
+  1003→                )
+  1004→              }
+  1005→            >
+  1006→              Approve kit
+  1007→            </AlertDialogAction>
+  1008→          </AlertDialogFooter>
+  1009→        </AlertDialogContent>
+  1010→      </AlertDialog>
+  1011→
+  1012→      {/* ── Reject with reason ── */}
+  1013→      <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
+  1014→        <DialogContent>
+  1015→          <DialogHeader>
+  1016→            <DialogTitle>Reject this kit</DialogTitle>
+  1017→            <DialogDescription>The kit moves back to DRAFT and your reason is recorded in its history.</DialogDescription>
+  1018→          </DialogHeader>
+  1019→          <div className="space-y-1.5">
+  1020→            <Label htmlFor="reject-reason">Reason (required)</Label>
+  1021→            <Textarea
+  1022→              id="reject-reason"
+  1023→              rows={3}
+  1024→              value={rejectReason}
+  1025→              placeholder="Explain what must change before this kit can be approved…"
+  1026→              onChange={(e) => setRejectReason(e.target.value)}
+  1027→            />
+  1028→          </div>
+  1029→          <DialogFooter>
+  1030→            <Button variant="outline" disabled={acting} onClick={() => setRejectOpen(false)}>
+  1031→              Cancel
+  1032→            </Button>
+  1033→            <Button
+  1034→              variant="destructive"
+  1035→              disabled={acting || rejectReason.trim().length < 3}
+  1036→              onClick={() => {
+  1037→                const reason = rejectReason.trim().slice(0, 500);
+  1038→                void runWorkflow(
+  1039→                  () => api<KitDTO>(`/api/kits/${kit.id}/reject`, { method: "POST", json: { reason } }),
+  1040→                  "Kit rejected — moved back to draft"
+  1041→                ).then((ok) => {
+  1042→                  if (ok) setRejectOpen(false);
+  1043→                });
+  1044→              }}
+  1045→            >
+  1046→              Reject kit
+  1047→            </Button>
+  1048→          </DialogFooter>
+  1049→        </DialogContent>
+  1050→      </Dialog>
+  1051→
+  1052→      {/* ── Handoff result ── */}
+  1053→      <Dialog open={handoffOpen} onOpenChange={setHandoffOpen}>
+  1054→        <DialogContent>
+  1055→          <DialogHeader>
+  1056→            <DialogTitle>Handoff complete</DialogTitle>
+  1057→            <DialogDescription>
+  1058→              The kit was handed off to engineering. Track progress in the Engineering Bridge.
+  1059→            </DialogDescription>
+  1060→          </DialogHeader>
+  1061→          {handoff ? (
+  1062→            <div className="space-y-3">
+  1063→              <div className="flex flex-wrap items-center gap-2 text-sm">
+  1064→                <span className="text-muted-foreground">Bug ref</span>
+  1065→                <span className="font-mono font-semibold">{handoff.link.bugRef}</span>
+  1066→                {handoff.link.jiraIssueKey ? (
+  1067→                  <Badge variant="outline" className="font-mono text-xs">
+  1068→                    {handoff.link.jiraIssueKey}
+  1069→                  </Badge>
+  1070→                ) : null}
+  1071→                <LinkStatusBadge status={handoff.link.linkStatus} />
+  1072→              </div>
+  1073→              {handoff.link.jiraIssueKey === null || handoff.jiraState === "DISCONNECTED" ? (
+  1074→                <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+  1075→                  Jira integration is not connected — no Jira issue was written. jiraIssueKey is intentionally null;
+  1076→                  connect Jira in Settings to create real issues.
+  1077→                </div>
+  1078→              ) : null}
+  1079→            </div>
+  1080→          ) : null}
+  1081→          <DialogFooter>
+  1082→            <Button variant="outline" onClick={() => setHandoffOpen(false)}>
+  1083→              Close
+  1084→            </Button>
+  1085→            <Button
+  1086→              onClick={() => {
+  1087→                setHandoffOpen(false);
+  1088→                navigate("/bridge");
+  1089→              }}
+  1090→            >
+  1091→              <ArrowRightLeft className="h-4 w-4" aria-hidden />
+  1092→              Open Engineering Bridge
+  1093→            </Button>
+  1094→          </DialogFooter>
+  1095→        </DialogContent>
+  1096→      </Dialog>
+  1097→
+  1098→      {/* ── Version conflict ── */}
+  1099→      <AlertDialog open={conflictOpen} onOpenChange={setConflictOpen}>
+  1100→        <AlertDialogContent>
+  1101→          <AlertDialogHeader>
+  1102→            <AlertDialogTitle>Version conflict</AlertDialogTitle>
+  1103→            <AlertDialogDescription>{conflictMsg}</AlertDialogDescription>
+  1104→          </AlertDialogHeader>
+  1105→          <AlertDialogFooter>
+  1106→            <AlertDialogCancel>Keep my edits</AlertDialogCancel>
+  1107→            <AlertDialogAction
+  1108→              onClick={() => {
+  1109→                setErrorMsg(null);
+  1110→                setNotFound(false);
+  1111→                void load({ discardLocalEdits: true });
+  1112→              }}
+  1113→            >
+  1114→              Reload latest
+  1115→            </AlertDialogAction>
+  1116→          </AlertDialogFooter>
+  1117→        </AlertDialogContent>
+  1118→      </AlertDialog>
+  1119→    </div>
+  1120→  );
+  1121→}
+  1122→

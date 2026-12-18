@@ -1,0 +1,1 @@
+Once your scene is ready, FixMate walks you through a careful inspection checklist. Look here. Check that. Mark it done. And if anything looks unsafe, it stops you with a warning, before you touch another thing.

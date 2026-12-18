@@ -1,0 +1,34 @@
+# ChangeRipple AI — Atlassian Forge app manifest (Phase 1)
+# Change Impact Intelligence for automotive & manufacturing.
+#
+# Phase 1 scope (least privilege):
+#   - jira:globalPage (Command Center) rendered as Forge Custom UI
+#   - one resolver function backend (app storage only — no Atlassian API scopes needed yet)
+#   - scopes intentionally EMPTY; Phase 4 adds read:jira-work, read:jira-user,
+#     read:confluence-content.summary (validated with forge lint + current docs at that phase).
+#
+# NOTE: app.id is a placeholder until `forge register` is run by an Atlassian account
+# holder. `forge register` will replace it with the real ari:cloud:ecosystem::app/<uuid>.
+modules:
+  jira:globalPage:
+    - key: changeripple-command-center
+      resource: main
+      resolver:
+        function: resolver
+      title: ChangeRipple AI
+
+  function:
+    - key: resolver
+      handler: resolver.index.run
+
+resources:
+  - key: main
+    path: static/changeripple/dist
+
+permissions:
+  scopes: []
+
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
